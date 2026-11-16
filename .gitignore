@@ -1,0 +1,8 @@
+# Afhankelijkheden en bouwresultaat (worden automatisch aangemaakt)
+node_modules/
+dist/
+
+# Systeembestanden
+Thumbs.db
+desktop.ini
+.DS_Store
