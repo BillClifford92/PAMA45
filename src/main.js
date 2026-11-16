@@ -140,7 +140,7 @@ function bouwSpel(level, geluidAanwezig) {
   function stilStem() { if (stem) { try { stem.stop(); } catch (e) {} stem = null; } }
 
   /* ---- status ---- */
-  let S, toestand = 'titel', tijd = 0, menuKeus = 0;
+  let S, tijd = 0;   // S = spelstatus van het huidige spel; tijd telt beelden (voor knipperen)
   function nieuwSpel() {
     const ko = OBJ.find(o => o.name === 'koffiemachine'), me = OBJ.find(o => o.name === 'meeuw');
     S = {
@@ -318,12 +318,7 @@ function bouwSpel(level, geluidAanwezig) {
     if (S.boost > 0) { blok(8, 26, 52, 7, OUT); blok(9, 27, Math.round(50 * S.boost / 900), 5, '#ffc53a'); tekst('RIVELLA', 64, 26, '#ffffff', 1); }
     if (S.flits > 0) tekstM(F[S.wie].kan, W / 2, 44, '#ffffff', 2);
     if (S.t < 180 && LEVELNAAM) tekstM(LEVELNAAM.toUpperCase(), W / 2, 70, '#ffd23f', 2);
-    if (S.klaar) {
-      blok(0, 100, W, 64, OUT); blok(0, 102, W, 60, '#22285e'); blok(0, 102, W, 2, '#ffd23f'); blok(0, 160, W, 2, '#ffd23f');
-      tekstM(CFG.felicitatie, W / 2, 115, '#ffd23f', 2);
-      tekstM('R = OPNIEUW SPELEN', W / 2, 142, '#ffffff', 1);
-      return;
-    }
+    if (S.klaar) return;   // op het eindscherm geen snelbalk en hulpregels
     tekenSnelbalk();
     // sneltoetsen: twee nette, gecentreerde rijen boven de snelbalk (eerste 10 seconden)
     if (S.t < 600) { CFG.hulpregels.forEach((r, i) => tekstM(r, W / 2, H - 74 + i * 12, '#ffffff', 1)); }
@@ -408,6 +403,11 @@ function bouwSpel(level, geluidAanwezig) {
     tekstM('45 JAAR GETROUWD', W / 2, 70, '#ffffff', 2);
     if ((tijd >> 5) % 2) tekstM('DRUK OP ENTER OF SPATIE', W / 2, 236, '#ffd23f', 2);
   }
+  function tekenEinde() {
+    blok(0, 100, W, 64, OUT); blok(0, 102, W, 60, '#22285e'); blok(0, 102, W, 2, '#ffd23f'); blok(0, 160, W, 2, '#ffd23f');
+    tekstM(CFG.felicitatie, W / 2, 115, '#ffd23f', 2);
+    tekstM('R = OPNIEUW SPELEN', W / 2, 142, '#ffffff', 1);
+  }
 
   /* ---- menu (ESC) met volumeschuiven ---- */
   const MENU = [
@@ -416,7 +416,7 @@ function bouwSpel(level, geluidAanwezig) {
     { naam: 'GELUID', vol: 'geluid' },
     { naam: 'STEM KOFFIE', vol: 'stem' },
     { naam: 'VOLLEDIG SCHERM', doe: () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); else d.exitFullscreen(); } },
-    { naam: 'OPNIEUW BEGINNEN', doe: () => { stilStem(); nieuwSpel(); } }
+    { naam: 'OPNIEUW BEGINNEN', doe: () => { stilStem(); go('spel'); } }
   ];
 
   /* ============================ 6. INVOER ============================
@@ -457,7 +457,6 @@ function bouwSpel(level, geluidAanwezig) {
     }
   }
   function invoer() {
-    if (toestand === 'titel') { if (druk('bevestig')) { toestand = 'spel'; nieuwSpel(); startMuziek(); springDruk = false; } return; }
     if (S.popup) { invoerPopup(); return; }
     if (druk('menu')) { S.popup = { soort: 'menu', keus: 0, t: 0 }; stilStem(); return; }
     if (druk('tas') && !S.klaar) { S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); return; }
@@ -469,27 +468,59 @@ function bouwSpel(level, geluidAanwezig) {
       for (let i = 1; i <= Math.min(9, S.balk.length); i++) if (isKeyPressed(String(i))) kiesVak(i - 1);
       if (druk('gebruik')) { if (!gebruik(S.balk[S.keus])) S.keusT = S.t; }
     }
-    if (druk('opnieuw')) { stilStem(); nieuwSpel(); }
+    if (druk('opnieuw')) { stilStem(); go('spel'); }
     if (druk('scherm')) MENU[4].doe();
   }
   window.addEventListener('keydown', e => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
 
-  /* ---- lus ---- */
-  let acc = 0;
-  add([{
-    update() {
-      tijd++; if (tijd % 30 === 0) pasSchermAan();
-      invoer();
-      if (toestand !== 'spel') return;
-      acc += Math.min(0.1, dt());
-      while (acc >= STEP) { stap(); acc -= STEP; }
-    },
-    draw() {
-      if (toestand === 'titel') { tekenTitel(); return; }
-      tekenWereld(); tekenHud(); tekenPopup();
-    }
-  }]);
-  window.__spel = () => ({ S, toestand });   // handig bij testen in de console
+  /* ============================ 7. SCENES ============================
+     titel -> spel -> einde -> spel ... Elke scene maakt zijn eigen objecten en
+     events; go() ruimt die van de vorige scene op. De muziek loopt gewoon door. */
+  function elkBeeld() { tijd++; if (tijd % 30 === 0) pasSchermAan(); }
+  /* Vaste stap van 60 per seconde, los van de beeldsnelheid van de monitor. */
+  function vasteStappen(lus) {
+    let acc = 0;
+    return () => { acc += Math.min(0.1, dt()); while (acc >= STEP) { lus(); acc -= STEP; } };
+  }
+
+  scene('titel', () => {
+    nieuwSpel();   // de wereld op de achtergrond
+    add([{
+      update() {
+        elkBeeld();
+        if (druk('bevestig')) { startMuziek(); go('spel'); }
+      },
+      draw() { tekenTitel(); }
+    }]);
+  });
+
+  scene('spel', () => {
+    nieuwSpel(); springDruk = false;
+    const stappen = vasteStappen(stap);
+    add([{
+      update() {
+        elkBeeld(); invoer(); stappen();
+        if (S.klaar) go('einde');   // deur gehaald (wordt in stap() gezet)
+      },
+      draw() { tekenWereld(); tekenHud(); tekenPopup(); }
+    }]);
+  });
+
+  scene('einde', () => {
+    const begin = tijd;
+    const stappen = vasteStappen(stap);   // met S.klaar doet stap() alleen nog het vuurwerk
+    add([{
+      update() {
+        elkBeeld(); stappen();
+        // R altijd; ENTER/SPATIE/A pas na 1,5 seconde, zodat je niet per ongeluk doorspringt
+        if (druk('opnieuw') || (tijd - begin > 90 && druk('bevestig'))) go('spel');
+      },
+      draw() { tekenWereld(); tekenHud(); tekenEinde(); }
+    }]);
+  });
+
+  go('titel');
+  window.__spel = () => ({ S, scene: getSceneName && getSceneName() });   // handig bij testen in de console
 }
 
 start();
