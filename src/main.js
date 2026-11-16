@@ -405,7 +405,7 @@ function bouwSpel(level, geluidAanwezig) {
     plaatje('figuren', F.Oma.staan, W / 2 - 66, 92, { width: 72, height: 120 });
     plaatje('figuren', F.Opa.staan, W / 2 - 6, 92, { width: 72, height: 120, flipX: true });
     tekstM('OPA & OMA', W / 2, 22, '#ffd23f', 4, '#a01c28');
-    tekstM('DE TIJDCAPSULE', W / 2, 70, '#ffffff', 2);
+    tekstM('45 JAAR GETROUWD', W / 2, 70, '#ffffff', 2);
     if ((tijd >> 5) % 2) tekstM('DRUK OP ENTER OF SPATIE', W / 2, 236, '#ffd23f', 2);
   }
 
