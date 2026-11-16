@@ -94,6 +94,29 @@ export const SPEL = {
   ],
   hartVol: 5, hartLeeg: 6, meeuw: [7, 8],                     // vakjes in objects.png
 
+  /* ---------- Knoppen ----------
+     Per actie: welke toetsen (keyboard) en welke controllerknoppen (gamepad).
+     Een toets mag bij meer acties staan (SPATIE = springen en bevestigen); het spel kiest zelf wat voorgaat.
+     Controllernamen: south (A), east (B), west (X), north (Y), lshoulder, rshoulder, start, dpad-up/down/left/right.
+     De linker stick loopt altijd mee; de cijfers 1-5 kiezen altijd een vakje in de snelbalk. */
+  knoppen: {
+    links:    { keyboard: ['left', 'a'],         gamepad: ['dpad-left'] },
+    rechts:   { keyboard: ['right', 'd'],        gamepad: ['dpad-right'] },
+    omhoog:   { keyboard: ['up', 'w'],           gamepad: ['dpad-up'] },     // in menu's
+    omlaag:   { keyboard: ['down', 's'],         gamepad: ['dpad-down'] },   // in menu's
+    springen: { keyboard: ['space', 'up', 'w'],  gamepad: ['south'] },
+    bevestig: { keyboard: ['enter', 'space'],    gamepad: ['south', 'start'] },
+    terug:    { keyboard: ['escape'],            gamepad: ['east'] },        // pop-up sluiten
+    wissel:   { keyboard: ['q', 'tab', 'shift'], gamepad: ['west'] },
+    vorige:   { keyboard: ['z'],                 gamepad: ['lshoulder'] },
+    volgende: { keyboard: ['x'],                 gamepad: ['rshoulder'] },
+    gebruik:  { keyboard: ['e', 'c'],            gamepad: ['east'] },
+    tas:      { keyboard: ['i'],                 gamepad: ['north'] },
+    menu:     { keyboard: ['escape'],            gamepad: ['start'] },
+    opnieuw:  { keyboard: ['r'] },
+    scherm:   { keyboard: ['f'] }
+  },
+
   /* ---------- Einde ---------- */
   felicitatie: 'GEFELICITEERD MET 45 JAAR GETROUWD!'
 };

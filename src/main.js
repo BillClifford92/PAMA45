@@ -44,7 +44,8 @@ async function start() {
   const canvas = document.getElementById('spel');
   kaplay({
     width: W, height: H, canvas, crisp: true, texFilter: 'nearest', pixelDensity: 1,
-    background: [18, 14, 36], global: true, debug: false, focus: true, loadingScreen: true
+    background: [18, 14, 36], global: true, debug: false, focus: true, loadingScreen: true,
+    buttons: CFG.knoppen   // toetsenbord + controller per actie, zie config.js
   });
   pasSchermAan();
   window.addEventListener('resize', pasSchermAan);
@@ -175,12 +176,11 @@ function bouwSpel(level, geluidAanwezig) {
 
   /* ---- invoer (wordt per vaste stap gelezen) ---- */
   let springDruk = false;
-  const pad = () => { try { return getGamepads && getGamepads()[0]; } catch (e) { return null; } };
-  const knop = b => { try { return isGamepadButtonDown(b); } catch (e) { return false; } };
-  const stokX = () => { try { const s = getGamepadStick('left'); return s ? s.x : 0; } catch (e) { return 0; } };
-  const links = () => isKeyDown('left') || isKeyDown('a') || knop('dpad-left') || stokX() < -0.4;
-  const rechts = () => isKeyDown('right') || isKeyDown('d') || knop('dpad-right') || stokX() > 0.4;
-  const springVast = () => isKeyDown('space') || isKeyDown('up') || isKeyDown('w') || knop('south');
+  const knopVast = n => { try { return isButtonDown(n); } catch (e) { return false; } };
+  const stokX = () => { try { const s = getGamepadStick('left'); return s ? s.x : 0; } catch (e) { return 0; } };   // stick kan geen KAPLAY-button zijn
+  const links = () => knopVast('links') || stokX() < -0.4;
+  const rechts = () => knopVast('rechts') || stokX() > 0.4;
+  const springVast = () => knopVast('springen');
 
   /* ---- één vaste stap ---- */
   function stap() {
@@ -419,60 +419,59 @@ function bouwSpel(level, geluidAanwezig) {
     { naam: 'OPNIEUW BEGINNEN', doe: () => { stilStem(); nieuwSpel(); } }
   ];
 
-  /* ============================ 6. INVOER ============================ */
-  function toetsInPopup(k) {
+  /* ============================ 6. INVOER ============================
+     De knoppen staan in config.js (knoppen): per actie toetsenbord en controller samen.
+     Eén toets kan bij meer acties horen (SPATIE = springen en bevestigen). Daarom lezen we
+     elk beeld één keer met isButtonPressed() welke acties net zijn ingedrukt, en bepaalt
+     de volgorde hieronder wat voorgaat. Zo gebeuren er nooit twee dingen tegelijk. */
+  const druk = n => { try { return isButtonPressed(n); } catch (e) { return false; } };
+  function sluitPopup() { S.popup = null; springDruk = false; }
+  function invoerPopup() {
     const m = S.popup;
-    if (m.soort === 'vondst') { if (m.t > 25 && ['space', 'enter', 'e', 'escape'].includes(k)) { S.popup = m.terug || null; springDruk = false; } return; }
+    if (m.soort === 'vondst') {
+      if (m.t > 25 && (druk('bevestig') || druk('gebruik') || druk('terug'))) { S.popup = m.terug || null; springDruk = false; }
+      return;
+    }
     if (m.soort === 'tas') {
-      if (k === 'i' || k === 'escape') { S.popup = null; springDruk = false; }
-      else if (k === 'left' || k === 'a') { m.keus = (m.keus + CFG.tas.length - 1) % CFG.tas.length; speel('menu'); }
-      else if (k === 'right' || k === 'd') { m.keus = (m.keus + 1) % CFG.tas.length; speel('menu'); }
-      else if (k === 'enter' || k === 'space' || k === 'e') {
+      if (druk('tas') || druk('terug')) sluitPopup();
+      else if (druk('links')) { m.keus = (m.keus + CFG.tas.length - 1) % CFG.tas.length; speel('menu'); }
+      else if (druk('rechts')) { m.keus = (m.keus + 1) % CFG.tas.length; speel('menu'); }
+      else if (druk('bevestig') || druk('gebruik')) {
         const id = CFG.tas[m.keus], info = CFG.voorwerpen[id]; if (!(S.tas[id] > 0)) return;
-        if (info.bruikbaar) { if (gebruik(id)) { S.popup = null; springDruk = false; } }
+        if (info.bruikbaar) { if (gebruik(id)) sluitPopup(); }
         else S.popup = { soort: 'vondst', id, t: 30, terug: m };
       }
       return;
     }
     if (m.soort === 'menu') {
       const r = MENU[m.keus];
-      if (k === 'escape') { S.popup = null; springDruk = false; }
-      else if (k === 'up' || k === 'w') { m.keus = (m.keus + MENU.length - 1) % MENU.length; speel('menu'); }
-      else if (k === 'down' || k === 's') { m.keus = (m.keus + 1) % MENU.length; speel('menu'); }
-      else if ((k === 'left' || k === 'right' || k === 'a' || k === 'd') && r.vol) {
-        VOL[r.vol] = Math.max(0, Math.min(100, VOL[r.vol] + ((k === 'left' || k === 'a') ? -10 : 10)));
+      if (druk('menu') || druk('terug')) sluitPopup();
+      else if (druk('omhoog')) { m.keus = (m.keus + MENU.length - 1) % MENU.length; speel('menu'); }
+      else if (druk('omlaag')) { m.keus = (m.keus + 1) % MENU.length; speel('menu'); }
+      else if ((druk('links') || druk('rechts')) && r.vol) {
+        VOL[r.vol] = Math.max(0, Math.min(100, VOL[r.vol] + (druk('links') ? -10 : 10)));
         bewaarVolume(); zetMuziekVolume();
         if (r.vol === 'geluid') speel('oppakken'); if (r.vol === 'stem') { stilStem(); stem = speel(CFG.koffieTeksten[2].geluid, 'stem'); }
       }
-      else if ((k === 'enter' || k === 'space') && r.doe) { r.doe(); if (S.popup === m) S.popup = null; springDruk = false; }
+      else if (druk('bevestig') && r.doe) { r.doe(); if (S.popup === m) S.popup = null; springDruk = false; }
     }
   }
-  function toets(k) {
-    if (toestand === 'titel') { if (k === 'enter' || k === 'space') { toestand = 'spel'; nieuwSpel(); startMuziek(); springDruk = false; } return; }
-    if (S.popup) { toetsInPopup(k); return; }
-    if (['space', 'up', 'w'].includes(k)) springDruk = true;
-    if (k === 'q' || k === 'tab' || k === 'shift') wissel();
+  function invoer() {
+    if (toestand === 'titel') { if (druk('bevestig')) { toestand = 'spel'; nieuwSpel(); startMuziek(); springDruk = false; } return; }
+    if (S.popup) { invoerPopup(); return; }
+    if (druk('menu')) { S.popup = { soort: 'menu', keus: 0, t: 0 }; stilStem(); return; }
+    if (druk('tas') && !S.klaar) { S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); return; }
+    if (druk('springen')) springDruk = true;
+    if (druk('wissel')) wissel();
     if (!S.klaar) {
-      if (k === 'z') kiesVak(S.keus - 1);
-      if (k === 'x') kiesVak(S.keus + 1);
-      if (/^[1-9]$/.test(k) && +k <= S.balk.length) kiesVak(+k - 1);
-      if (k === 'e' || k === 'c') { if (!gebruik(S.balk[S.keus])) S.keusT = S.t; }
+      if (druk('vorige')) kiesVak(S.keus - 1);
+      if (druk('volgende')) kiesVak(S.keus + 1);
+      for (let i = 1; i <= Math.min(9, S.balk.length); i++) if (isKeyPressed(String(i))) kiesVak(i - 1);
+      if (druk('gebruik')) { if (!gebruik(S.balk[S.keus])) S.keusT = S.t; }
     }
-    if (k === 'i' && !S.klaar) { S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); }
-    if (k === 'escape') { S.popup = { soort: 'menu', keus: 0, t: 0 }; stilStem(); }
-    if (k === 'r') { stilStem(); nieuwSpel(); }
-    if (k === 'f') MENU[4].doe();
+    if (druk('opnieuw')) { stilStem(); nieuwSpel(); }
+    if (druk('scherm')) MENU[4].doe();
   }
-  ['left', 'right', 'up', 'down', 'space', 'enter', 'escape', 'tab', 'shift', 'a', 'd', 'w', 's', 'z', 'x', 'c', 'q', 'e', 'i', 'r', 'f', '1', '2', '3', '4', '5', '6', '7', '8', '9'].forEach(k => onKeyPress(k, () => toets(k)));
-  try {
-    onGamepadButtonPress('south', () => toets(S.popup ? 'enter' : (toestand === 'titel' ? 'enter' : 'space')));
-    onGamepadButtonPress('west', () => toets('q')); onGamepadButtonPress('north', () => toets('i'));
-    onGamepadButtonPress('start', () => toets(toestand === 'titel' ? 'enter' : 'escape'));
-    onGamepadButtonPress('dpad-up', () => toets('up')); onGamepadButtonPress('dpad-down', () => toets('down'));
-    onGamepadButtonPress('dpad-left', () => S.popup && toets('left')); onGamepadButtonPress('dpad-right', () => S.popup && toets('right'));
-    onGamepadButtonPress('east', () => toets(S.popup ? 'escape' : 'e'));
-    onGamepadButtonPress('lshoulder', () => !S.popup && toets('z')); onGamepadButtonPress('rshoulder', () => !S.popup && toets('x'));
-  } catch (e) {}
   window.addEventListener('keydown', e => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
 
   /* ---- lus ---- */
@@ -480,6 +479,7 @@ function bouwSpel(level, geluidAanwezig) {
   add([{
     update() {
       tijd++; if (tijd % 30 === 0) pasSchermAan();
+      invoer();
       if (toestand !== 'spel') return;
       acc += Math.min(0.1, dt());
       while (acc >= STEP) { stap(); acc -= STEP; }
