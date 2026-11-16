@@ -18,12 +18,7 @@
 <canvas id="spel" tabindex="0" aria-label="Opa en Oma - De Tijdcapsule"></canvas>
 <div id="melding" hidden></div>
 
-<!-- KAPLAY: eerst de lokale kopie in /lib (werkt offline), anders van internet -->
-<script src="lib/kaplay.js"></script>
-<script>
-  if (typeof kaplay !== 'function') document.write('<script src="https://unpkg.com/kaplay@3001/dist/kaplay.js"><\/script>');
-</script>
-<script src="src/config.js"></script>
-<script src="src/main.js"></script>
+<!-- Vite laadt main.js; die haalt KAPLAY (npm-pakket) en config.js binnen -->
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>

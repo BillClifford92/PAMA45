@@ -1,22 +1,29 @@
 # Opa & Oma – De Tijdcapsule (KAPLAY-versie)
 
 ## Starten
-1. Dubbelklik op **start_spel.bat**. Er opent een zwart venster (de mini-webserver) en daarna de browser.
-2. Klaar met spelen? Sluit het zwarte venster.
+Nodig: [Node.js](https://nodejs.org) (LTS-versie).
 
-Waarom een server? Browsers laten een los HTML-bestand (file://) geen plaatjes, geluiden of levels inlezen. `serve.ps1` is een kleine server die alleen op deze computer bereikbaar is. Alternatief: VS Code met de extensie *Live Server*.
+1. Eenmalig, in een terminal in deze map: `npm install`
+2. Spelen/ontwikkelen: `npm run dev` en open het adres dat verschijnt (meestal http://localhost:5173). Wijzigingen in `src/` en `public/assets/` zie je direct na opslaan.
+3. Stoppen: Ctrl+C in de terminal.
+
+Voor het feest (zonder Node): `npm run build` maakt de map **dist** met het complete spel, KAPLAY inbegrepen (werkt offline). Die map werkt op elke webserver, ook vanuit een submap. Controleren kan met `npm run preview`.
+
+Waarom een server? Browsers laten een los HTML-bestand (file://) geen plaatjes, geluiden of levels inlezen. Vite is die server.
+
+> `start_spel.bat`, `serve.ps1` en `lib/` zijn van de oude opzet en verdwijnen binnenkort.
 
 ## Mappen
 | Map / bestand | Wat | Bewerken met |
 |---|---|---|
 | `src/config.js` | Alle teksten, punten, bestandsnamen, felicitatie, sprongkracht | Kladblok / VS Code |
-| `assets/tiles/level1.tmj` + `tileset.png` | Level: lagen *Grond* (beeld), *Botsing* (massief), *Objecten* (start, einde, vlaggen, voorwerpen, vijanden) | Tiled + Aseprite/Pixelorama |
-| `assets/sprites/characters.png` | Opa (rij 1) en Oma (rij 2): staan, lopen 1, lopen 2, springen. Cellen 24x40, kijkrichting rechts | Aseprite/Pixelorama |
-| `assets/sprites/objects.png` | Voorwerpen, harten, meeuw (2 frames, kijkt naar links). Cellen 32x32 | idem |
-| `assets/sprites/koffiemachine.png` | 3 frames van 32x40: lopen 1, lopen 2, verdoofd (kijkt naar links) | idem |
-| `assets/achtergrond/` | Lucht, zee, glinstering, verre en middelste bomen, windmolen (8 frames), water (4 frames, naadloos), decor (huizen, heg, lantaarns: één plaat zo breed als het level) | idem |
-| `assets/font/letters_5x7.png` | Bitmaplettertype, cellen 6x11, wit. Volgorde staat in `config.js` bij `tekens` | idem |
-| `assets/audio/` | Alle geluiden. Nu tijdelijke piepjes; vervang ze door je eigen opnames | – |
+| `public/assets/tiles/level1.tmj` + `tileset.png` | Level: lagen *Grond* (beeld), *Botsing* (massief), *Objecten* (start, einde, vlaggen, voorwerpen, vijanden) | Tiled + Aseprite/Pixelorama |
+| `public/assets/sprites/characters.png` | Opa (rij 1) en Oma (rij 2): staan, lopen 1, lopen 2, springen. Cellen 24x40, kijkrichting rechts | Aseprite/Pixelorama |
+| `public/assets/sprites/objects.png` | Voorwerpen, harten, meeuw (2 frames, kijkt naar links). Cellen 32x32 | idem |
+| `public/assets/sprites/koffiemachine.png` | 3 frames van 32x40: lopen 1, lopen 2, verdoofd (kijkt naar links) | idem |
+| `public/assets/achtergrond/` | Lucht, zee, glinstering, verre en middelste bomen, windmolen (8 frames), water (4 frames, naadloos), decor (huizen, heg, lantaarns: één plaat zo breed als het level) | idem |
+| `public/assets/font/letters_5x7.png` | Bitmaplettertype, cellen 6x11, wit. Volgorde staat in `config.js` bij `tekens` | idem |
+| `public/assets/audio/` | Alle geluiden. Nu tijdelijke piepjes; vervang ze door je eigen opnames | – |
 
 ## Afspraken bij het bewerken
 - Houd celmaten en aantallen gelijk, of pas `cellen` aan in `config.js`.

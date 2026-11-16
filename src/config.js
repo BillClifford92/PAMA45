@@ -1,9 +1,9 @@
 /* =====================================================================
    OPA & OMA - INSTELLINGEN EN TEKSTEN
    Dit is het bestand om zelf aan te passen. Code hoef je niet te lezen.
-   Alle paden zijn relatief aan index.html.
+   Alle paden zijn relatief aan index.html (de bestanden staan in public/assets).
    ===================================================================== */
-window.SPEL = {
+export const SPEL = {
 
   /* ---------- Level (Tiled-bestand) ---------- */
   level: 'assets/tiles/level1.tmj',

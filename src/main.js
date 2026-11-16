@@ -17,10 +17,10 @@
      zodat beeld en botsing uit dezelfde kaart komen en het springgevoel
      (coyote time, sprongbuffer) exact blijft zoals in de stijltest.
    ===================================================================== */
-(() => {
-'use strict';
+import kaplay from 'kaplay';
+import { SPEL } from './config.js';
 
-const CFG = window.SPEL;
+const CFG = SPEL;
 const W = 480, H = 270, STEP = 1 / 60;
 
 /* ============================ 1. STARTEN ============================ */
@@ -34,12 +34,6 @@ async function bestaat(url) {
 function meld(html) { const m = document.getElementById('melding'); m.innerHTML = html; m.hidden = false; }
 
 async function start() {
-  if (location.protocol === 'file:') {
-    meld('Het spel moet via een kleine lokale server draaien, anders mag de browser de plaatjes en geluiden niet laden.<br><br>Dubbelklik op <b>start_spel.bat</b> in de spelmap.');
-    return;
-  }
-  if (typeof kaplay !== 'function') { meld('KAPLAY is niet geladen. Zet <b>kaplay.js</b> in de map <b>lib</b> of zorg voor internet.'); return; }
-
   let level;
   try { level = await (await fetch(CFG.level, { cache: 'no-store' })).json(); }
   catch (e) { meld('Het level <b>' + CFG.level + '</b> kon niet worden gelezen.'); return; }
@@ -499,4 +493,3 @@ function bouwSpel(level, geluidAanwezig) {
 }
 
 start();
-})();
