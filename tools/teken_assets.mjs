@@ -1,0 +1,322 @@
+/* =====================================================================
+   Tekent de pixelart voor het havenhoofd-deel (één keer, op 1x).
+   Uitvoer gaat naar tools/uitvoer/ en NIET direct naar public/assets:
+   je bekijkt het eerst. Daarna kopieer je wat je wilt houden naar assets.
+   Vanaf dat moment is de PNG in assets de bron: bewerk hem gerust in
+   Aseprite/LibreSprite/Piskel, dit script overschrijft assets nooit.
+
+   Gebruik:   node tools/teken_assets.mjs
+   Maakt:
+   - tools/uitvoer/haven.png            tegels 16x16 (4 kolommen x 6 rijen)
+   - tools/uitvoer/decor_objecten.png   losse objecten in vakjes van 48x64
+   - tools/uitvoer/haven_midden.png     middengrond haven, 760x270
+   - tools/uitvoer/decor.png            decor.png zonder heg, steigerpalen en bordje
+   - tools/uitvoer/voorbeeld_*.png      vergrote versies om te bekijken
+   ===================================================================== */
+import { nieuw, lees, schrijf, zet, haal, blok, plak, hex, vergroot } from './png.mjs';
+
+const UIT = 'tools/uitvoer/';
+const OUT = '#2b1e3c';
+
+/* Stabiele pseudo-toeval op coördinaten (zelfde als in de oude testversie) */
+function hsh(x, y) { let n = (Math.round(x) * 374761393 + Math.round(y) * 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295; }
+const mod = (a, n) => ((a % n) + n) % n;
+
+/* ---------- bladerdek (zoals de heg en bomen in de bestaande plaatjes) ----------
+   periode > 0: patroon herhaalt zich elke 'periode' pixels (naadloze tegels) */
+const G_MAIN = ['#0d3f16', '#177a18', '#3fa21a', '#8acc08', '#c8f05a'];
+const G_DEEP = ['#08362c', '#0f6040', '#1c8a42', '#4cb23a', '#8fd45a'];
+function blad(x, y, cel, periode, licht) {
+  const gx = Math.floor(x / cel), gy = Math.floor(y / cel), n = periode ? periode / cel : 0;
+  let best = 1e9, tweede = 1e9, bx = 0, by = 0;
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+    const hx = n ? mod(gx + i, n) : gx + i, hy = n ? mod(gy + j, n) : gy + j;
+    const cx = (gx + i + 0.2 + hsh(hx, hy) * 0.6) * cel, cy = (gy + j + 0.2 + hsh(hy, hx + 99) * 0.6) * cel;
+    const d = (cx - x) ** 2 + (cy - y) ** 2;
+    if (d < best) { tweede = best; best = d; bx = cx; by = cy; } else if (d < tweede) tweede = d;
+  }
+  const lokaal = -((x - bx) + (y - by)) / cel;
+  let v = 0.75 * lokaal + licht + (hsh(n ? mod(x, periode) : x, n ? mod(y, periode) : y) - 0.5) * 0.25;
+  let idx = v > 0.95 ? 4 : v > 0.3 ? 3 : v > -0.3 ? 2 : 1;
+  if (Math.sqrt(tweede) - Math.sqrt(best) < 0.9) idx = Math.max(1, idx - 1);
+  return idx;
+}
+/* Vlak vullen met bladerdek binnen een vorm; de rand wordt donker (index 0) */
+function bladVorm(im, ox, oy, w, h, binnen, pal, cel, lichtFn) {
+  const bin = (x, y) => x >= 0 && y >= 0 && x < w && y < h && binnen(x, y);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!binnen(x, y)) continue;
+    const rand = !bin(x - 1, y) || !bin(x + 1, y) || !bin(x, y - 1) || !bin(x, y + 1);
+    zet(im, ox + x, oy + y, pal[rand ? 0 : blad(x, y, cel, 0, lichtFn(x, y))]);
+  }
+}
+
+/* =====================================================================
+   1. TEGELS: haven.png (64x96, 4 per rij)
+   0 heg LB  1 heg B   2 heg RB  3 steigerpaal
+   4 heg L   5 heg M   6 heg R   7 kaderand (stoeprand)
+   8 heg LO  9 heg O  10 heg RO 11 riet (alleen versiering)
+  12 zand LB 13 zand B 14 zand RB 15 gras op zand
+  16 zand L 17 zand   18 zand R  19 zand met schelpjes
+  20 basalt LB 21 basalt B 22 basalt RB 23 basalt
+   ===================================================================== */
+const tegels = nieuw(64, 96);
+const T = 16;
+function tegel(id, fn) { const ox = (id % 4) * T, oy = Math.floor(id / 4) * T; for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) { const c = fn(x, y); if (c) zet(tegels, ox + x, oy + y, c); } }
+
+/* Heg: 9 stukken. Het bladpatroon herhaalt elke 16 px, dus alles sluit naadloos aan. */
+function heg(id, links, boven, rechts, onder) {
+  const bultB = x => boven ? 2 + Math.round(1.2 + Math.sin(x * 0.785) * 1.2) : -1;   // bobbelige bovenkant
+  const bultL = y => links ? 1 + Math.round(0.8 + Math.sin(y * 0.785 + 1) * 0.8) : -1;
+  const bultR = y => rechts ? 1 + Math.round(0.8 + Math.sin(y * 0.785 + 2) * 0.8) : -1;
+  const binnen = (x, y) => {
+    if (y < bultB(x) || x < bultL(y) || x > T - 1 - bultR(y)) return false;
+    if (boven && links && (x - 5) ** 2 + (y - 5) ** 2 > 25 && x < 5 && y < 5) return false;   // ronde hoeken
+    if (boven && rechts && (x - 10) ** 2 + (y - 5) ** 2 > 25 && x > 10 && y < 5) return false;
+    return true;
+  };
+  tegel(id, (x, y) => {
+    if (!binnen(x, y)) return null;
+    const rand = !binnen(x, y - 1) && (boven || y > 0) || (links && !binnen(x - 1, y)) || (rechts && !binnen(x + 1, y)) || (onder && y === T - 1);
+    if (rand) return G_MAIN[0];
+    let licht = 0;
+    if (boven) licht += Math.max(0, (6 - y) / 6) * 0.9;      // bovenkant vangt licht
+    if (links) licht += Math.max(0, (4 - x) / 4) * 0.4;
+    if (rechts) licht -= Math.max(0, (x - 11) / 4) * 0.5;
+    if (onder) licht -= Math.max(0, (y - 9) / 6) * 0.8;
+    return G_MAIN[blad(x, y, 4, 16, licht - 0.1)];
+  });
+}
+heg(0, 1, 1, 0, 0); heg(1, 0, 1, 0, 0); heg(2, 0, 1, 1, 0);
+heg(4, 1, 0, 0, 0); heg(5, 0, 0, 0, 0); heg(6, 0, 0, 1, 0);
+heg(8, 1, 0, 0, 1); heg(9, 0, 0, 0, 1); heg(10, 0, 0, 1, 1);
+
+/* Steigerpaal: houten paal van 4 px breed, naadloos onder elkaar */
+tegel(3, (x, y) => {
+  if (x < 6 || x > 10) return null;
+  if (x === 6 || x === 10) return '#4a2810';
+  if (x === 7) return '#b06a30';
+  return (y % 8 === 5) ? '#6a3a18' : '#8b4c1c';
+});
+/* Kaderand: grijze stoeprand-steen bovenop (massief) */
+tegel(7, (x, y) => {
+  if (y === 0) return '#e0dcea'; if (y === 1) return '#c8c2d4';
+  if (y < 6) return x % 8 === 7 ? '#574d67' : '#8a8296';
+  if (y === 6) return '#574d67';
+  return hsh(x, y) > 0.8 ? '#5a3442' : '#3d2430';
+});
+/* Riet: halmen met pluimen, staat op de grond (alleen versiering) */
+tegel(11, (x, y) => {
+  for (let i = 0; i < 6; i++) {
+    const hx = 1 + i * 2.6 + hsh(i, 3) * 1.5, hy = 3 + hsh(i, 7) * 6;
+    if (Math.abs(x - hx) < 0.6 && y >= hy) return i % 2 ? '#b8935a' : '#e0c080';
+    if (Math.abs(x - hx) < 1.1 && y >= hy - 4 && y < hy) return '#8a5a2a';
+  }
+  return null;
+});
+/* Zand */
+const ZAND = ['#e8c470', '#d0a450', '#fff2c4', '#f6d98a'];
+const zandKorrel = (x, y, schelp) => {
+  const v = hsh(x + 31, y + 17);
+  if (schelp && hsh(Math.floor(x / 4), Math.floor(y / 4) + 5) > 0.78 && (x % 4 < 2) && (y % 4 < 2)) return (x + y) % 2 ? '#ffe0c8' : '#ff9e7a';
+  return v > 0.9 ? ZAND[1] : v > 0.8 ? ZAND[2] : v > 0.7 ? ZAND[3] : ZAND[0];
+};
+function zand(id, links, boven, rechts, schelp) {
+  tegel(id, (x, y) => {
+    if (boven && links && x + y < 2) return null;
+    if (boven && rechts && (15 - x) + y < 2) return null;
+    if ((links && x === 0) || (rechts && x === 15)) return OUT;
+    if (boven && y === 0) return OUT;
+    if (boven && y < 3) return '#fbe8b0';
+    if ((links && x === 1) || (rechts && x === 14)) return ZAND[1];
+    return zandKorrel(x, y, schelp);
+  });
+}
+zand(12, 1, 1, 0); zand(13, 0, 1, 0); zand(14, 0, 1, 1);
+zand(16, 1, 0, 0); zand(17, 0, 0, 0); zand(18, 0, 0, 1); zand(19, 0, 0, 0, true);
+/* Gras op zand (overgang van de straat naar het strandje) */
+tegel(15, (x, y) => {
+  const spriet = hsh(x, 1) * 4;
+  if (y < 5 && y >= 5 - spriet) return hsh(x, 2) > 0.5 ? '#8acc08' : '#3fa21a';
+  if (y < 5) return null;
+  if (y === 5) return '#177a18';
+  if (y < 8) return hsh(x, y) > 0.5 ? '#3fa21a' : '#8acc08';
+  return zandKorrel(x, y);
+});
+/* Basalt (havenhoofd): blokken in metselverband, bovenop een lichte rand met mos */
+function basalt(id, links, boven, rechts) {
+  tegel(id, (x, y) => {
+    if ((links && x === 0) || (rechts && x === 15)) return OUT;
+    if (boven && y === 0) return hsh(x, 9) > 0.6 ? '#8acc08' : OUT;
+    if (boven && y === 1) return hsh(x, 10) > 0.7 ? '#3fa21a' : '#9aa2c0';
+    if (boven && y === 2) return '#7a82a0';
+    const rij = Math.floor(y / 4), schuif = rij % 2 ? 4 : 0;
+    if (y % 4 === 3 || (x + schuif) % 8 === 7) return '#2a2e40';
+    if (y % 4 === 0) return '#6b7390';
+    return hsh(Math.floor((x + schuif) / 8), rij) > 0.5 ? '#4f5670' : '#454c64';
+  });
+}
+basalt(20, 1, 1, 0); basalt(21, 0, 1, 0); basalt(22, 0, 1, 1); basalt(23, 0, 0, 0);
+schrijf(UIT + 'haven.png', tegels);
+
+/* =====================================================================
+   2. DECOR-OBJECTEN: decor_objecten.png, vakjes 48x64, 6 per rij.
+   Elk object staat midden-onder in zijn vakje (onderste rij = de grond).
+   0 hintpaal   1 kliko        2 kliko (duwen)  3 bankje    4 infobord   5 havenlicht
+   6 riet       7 meerpaal     8 strandstoel    9 tijdcapsule 10 vlag     11 struik
+   ===================================================================== */
+const CW = 48, CH = 64;
+const decor = nieuw(CW * 6, CH * 2);
+function vak(n) { return { x: (n % 6) * CW, y: Math.floor(n / 6) * CH }; }
+/* tekenen relatief aan het midden-onder van vakje n */
+function teken(n, fn) { const v = vak(n), mx = v.x + CW / 2, by = v.y + CH - 1; fn((x, y, w, h, c) => blok(decor, mx + x, by + y, w, h, c)); }
+
+/* 0: hintpaal met uitroepteken (een teken, geen tekst) */
+teken(0, R => {
+  R(-2, -22, 5, 23, OUT); R(-1, -22, 3, 23, '#8b4c1c'); R(-1, -22, 1, 23, '#b06a30');
+  R(-9, -36, 19, 16, OUT); R(-8, -35, 17, 14, '#d99a52'); R(-8, -35, 17, 1, '#f2c27e'); R(-8, -23, 17, 2, '#b07a3a');
+  R(0, -33, 2, 6, OUT); R(0, -26, 2, 2, OUT);   // het !-teken
+  R(-4, 0, 9, 1, '#574d67');
+});
+/* 1 en 2: kliko (grijze container met groene deksel, zoals in Middelharnis) */
+function kliko(n, duw) {
+  teken(n, R => {
+    const s = duw ? 1 : 0;
+    // romp (iets smaller naar onder)
+    for (let y = -29; y <= -4; y++) { const t = (y + 29) / 25, hw = Math.round(11 - t * 1.5); R(-hw - 1, y, hw * 2 + 3, 1, OUT); R(-hw, y, hw * 2 + 1, 1, '#7a8094'); R(-hw, y, 2, 1, '#a8afc4'); R(hw - 2, y, 3, 1, '#565b6e'); }
+    for (let x = -6; x <= 6; x += 4) R(x, -26, 1, 20, '#5f6478');            // ribbels
+    R(-10, -4, 21, 1, '#4a4f5e');
+    // deksel met handvat aan de achterkant
+    R(-13, -33, 27, 5, OUT); R(-12, -32, 25, 3, '#2f8a3a'); R(-12, -32, 25, 1, '#6ad078'); R(-12, -30, 25, 1, '#1f6a2c');
+    R(10, -35, 5, 3, OUT); R(11, -34, 3, 1, '#2f8a3a');
+    // gele sticker
+    R(-6, -21, 7, 5, OUT); R(-5, -20, 5, 3, '#ffd23f'); R(-4, -19, 3, 1, '#c8901a');
+    // wiel achter, voetje voor
+    R(5, -6, 8, 7, OUT); R(6, -5, 6, 5, '#1a1426'); R(8 + (s ? 1 : 0), -4 + (s ? 1 : 0), 2, 2, '#a0a4b8');
+    R(-10, -3, 4, 4, OUT); R(-9, -2, 2, 2, '#3a3a48');
+    if (duw) { R(-16, -2, 2, 1, '#e8d8b0'); R(-19, -4, 2, 1, '#e8d8b0'); R(-17, -6, 1, 1, '#e8d8b0'); }   // stofje
+  });
+}
+kliko(1, false); kliko(2, true);
+/* 3: bankje (groen, zoals op de kade) */
+teken(3, R => {
+  R(-20, -14, 3, 15, '#8a8296'); R(17, -14, 3, 15, '#8a8296');
+  R(-21, -17, 43, 5, OUT); R(-20, -16, 41, 3, '#1f5a3f'); R(-20, -16, 41, 1, '#3f8a5f');
+  R(-21, -30, 43, 5, OUT); R(-20, -29, 41, 3, '#1f5a3f'); R(-20, -29, 41, 1, '#3f8a5f');
+  R(-21, -24, 43, 5, OUT); R(-20, -23, 41, 3, '#1f5a3f'); R(-20, -23, 41, 1, '#3f8a5f');
+  R(-18, -30, 3, 14, '#c8c8d0'); R(15, -30, 3, 14, '#c8c8d0');
+});
+/* 4: blauw infobord met kaartje */
+teken(4, R => {
+  R(-12, -30, 3, 31, '#1d3fb0'); R(10, -30, 3, 31, '#1d3fb0');
+  R(-18, -44, 37, 20, OUT); R(-17, -43, 35, 18, '#2a5fe0'); R(-17, -43, 35, 1, '#5a8af0');
+  R(-14, -40, 15, 11, '#8acc08'); R(-12, -38, 6, 4, '#3fa21a'); R(-14, -33, 15, 3, '#5cbcff');
+  R(4, -40, 11, 2, '#ffffff'); R(4, -36, 8, 2, '#ffffff'); R(4, -32, 10, 2, '#ffffff');
+});
+/* 5: havenlicht (rood-wit torentje met lamp) */
+teken(5, R => {
+  R(-8, -4, 17, 5, OUT); R(-7, -3, 15, 3, '#8a8296');
+  for (let y = -50; y < -3; y++) { const hw = Math.round(4 + (y + 50) / 47 * 2); R(-hw - 1, y, hw * 2 + 3, 1, OUT); R(-hw, y, hw * 2 + 1, 1, Math.floor((y + 50) / 8) % 2 ? '#ffffff' : '#e8303a'); R(-hw, y, 1, 1, Math.floor((y + 50) / 8) % 2 ? '#ffffff' : '#ff7a7a'); R(hw - 1, y, 2, 1, Math.floor((y + 50) / 8) % 2 ? '#c8ccd8' : '#a01c28'); }
+  R(-6, -60, 13, 11, OUT); R(-5, -59, 11, 9, '#2b2b3a'); R(-4, -58, 9, 7, '#ffd23f'); R(-3, -57, 4, 3, '#fff6b0');
+  R(-7, -63, 15, 4, OUT); R(-6, -62, 13, 2, '#1d6a3a'); R(-1, -64, 3, 2, OUT);
+  R(-8, -50, 17, 2, OUT);
+});
+/* 6: rietpol */
+teken(6, R => {
+  for (let i = 0; i < 12; i++) {
+    const x = -14 + i * 2.5 + hsh(i, 4) * 2, h = 18 + hsh(i, 8) * 16;
+    R(x, -h, 1, h + 1, i % 3 ? '#e0c080' : '#b8935a');
+    if (i % 3 === 0) R(x - 1, -h - 5, 3, 6, '#8a5a2a');
+  }
+  R(-15, -2, 31, 3, '#3fa21a'); R(-13, -3, 27, 1, '#8acc08');
+});
+/* 7: meerpaal met touw */
+teken(7, R => {
+  R(-5, -13, 11, 14, OUT); R(-4, -12, 9, 13, '#2a2e40'); R(-4, -12, 2, 13, '#4f5670');
+  R(-6, -16, 13, 4, OUT); R(-5, -15, 11, 2, '#454c64');
+  R(-5, -8, 11, 2, '#d8b070'); R(-5, -7, 11, 1, '#a07840');
+});
+/* 8: strandstoel met strepen */
+teken(8, R => {
+  R(-12, -16, 2, 17, '#8b4c1c'); R(10, -10, 2, 11, '#8b4c1c'); R(-6, -8, 2, 9, '#8b4c1c');
+  for (let i = 0; i < 14; i++) { const x = -11 + i, y = -24 + Math.round(i * 0.9); R(x, y, 2, 12 - Math.round(i * 0.4), OUT); }
+  for (let i = 0; i < 12; i++) { const x = -10 + i, y = -23 + Math.round(i * 0.9); R(x, y, 1, 10 - Math.round(i * 0.4), i % 4 < 2 ? '#2a5fe0' : '#ffffff'); }
+  R(-8, -9, 20, 2, OUT); R(-7, -9, 18, 1, '#c07a40');
+});
+/* 9: tijdcapsule (dicht), met gouden banden en een hartje */
+teken(9, R => {
+  R(-17, -21, 35, 22, OUT); R(-16, -20, 33, 20, '#6f80a8'); R(-16, -20, 33, 2, '#9fb0d6'); R(10, -20, 7, 20, '#4d5a80');
+  R(-12, -20, 4, 20, '#ffd23f'); R(8, -20, 4, 20, '#ffd23f'); R(-12, -20, 1, 20, '#fff2a0');
+  R(-18, -28, 37, 9, OUT); R(-17, -27, 35, 7, '#8496c0'); R(-17, -27, 35, 2, '#c0ccec'); R(-12, -27, 4, 7, '#ffd23f'); R(8, -27, 4, 7, '#ffd23f');
+  // hartje
+  R(-3, -15, 2, 1, '#ff3b5c'); R(1, -15, 2, 1, '#ff3b5c'); R(-4, -14, 7, 2, '#ff3b5c'); R(-3, -12, 5, 1, '#ff3b5c'); R(-2, -11, 3, 1, '#ff3b5c'); R(-1, -10, 1, 1, '#ff3b5c'); R(-3, -14, 1, 1, '#ffffff');
+});
+/* 10 en 11: vlag en struik, uitgeknipt uit de bestaande decor.png (zelfde stijl) */
+const oudDecor = lees('public/assets/achtergrond/decor.png');
+function knip(n, sx, sy, w, h) { const v = vak(n); plak(decor, oudDecor, v.x + Math.round((CW - w) / 2), v.y + CH - h, sx, sy, w, h); }
+knip(10, 389, 182, 17, 29);
+knip(11, 54, 195, 30, 16);
+schrijf(UIT + 'decor_objecten.png', decor);
+
+/* =====================================================================
+   3. MIDDENGROND HAVEN: haven_midden.png (760x270, boven doorzichtig)
+   Sluit links aan op bomen_midden.png: eerst nog wat bomen, daarna de
+   dijk met riet, masten van bootjes en het havenlicht in de verte.
+   ===================================================================== */
+const MW = 760, MH = 270, haven = nieuw(MW, MH);
+const dijkTop = x => Math.round(188 + Math.sin(x * 0.013) * 3 + Math.sin(x * 0.05) * 1.5);
+// masten van zeilbootjes (achter de dijk)
+for (const [mx, mh] of [[250, 70], [292, 58], [430, 76], [470, 62], [640, 68]]) {
+  for (let y = dijkTop(mx) - mh; y < dijkTop(mx); y++) { zet(haven, mx, y, '#e8ecf6'); zet(haven, mx + 1, y, '#9aa2b8'); }
+  for (let i = 0; i < 16; i++) zet(haven, mx + 1 + i, dijkTop(mx) - mh * 0.35 + i * 0.1, '#c8ccd8');   // giek
+  for (let i = 0; i < mh * 0.55; i++) { const w = Math.round(i * 0.35); for (let k = 0; k < w; k++) zet(haven, mx + 2 + k, dijkTop(mx) - mh + 6 + i, (k + i) % 9 === 0 ? '#d8dcec' : '#f4f6fc'); }   // zeil
+}
+// havenlicht in de verte
+{ const lx = 560, top = dijkTop(lx) - 54;
+  for (let y = top; y < dijkTop(lx); y++) { const c = Math.floor((y - top) / 7) % 2 ? '#f4f6fc' : '#d6402f'; blok(haven, lx - 3, y, 7, 1, c); zet(haven, lx + 3, y, '#9aa2b8'); }
+  blok(haven, lx - 4, top - 6, 9, 6, '#2b2b3a'); blok(haven, lx - 3, top - 5, 7, 4, '#ffd23f'); blok(haven, lx - 5, top - 8, 11, 2, '#1d6a3a'); }
+// bomen aan de linkerkant (overgang vanaf bomen_midden)
+const bomen = [[10, 170, 22], [42, 176, 18], [70, 182, 16], [96, 188, 12]];
+bladVorm(haven, 0, 140, 130, 130, (x, y) => { const X = x, Y = y + 140; if (Y > 196 && X < 100 - (Y - 196) * 0) return X < 110; return bomen.some(b => (X - b[0]) ** 2 + (Y - b[1]) ** 2 <= b[2] * b[2]); }, G_DEEP, 6, (x, y) => -(y - 30) / 60);
+// de dijk zelf
+for (let x = 0; x < MW; x++) {
+  const t = dijkTop(x);
+  for (let y = t; y < MH; y++) {
+    const d = y - t;
+    const c = d === 0 ? G_DEEP[0] : d < 3 ? G_DEEP[4] : d < 7 ? G_DEEP[3] : d < 16 ? G_DEEP[2] : G_DEEP[1];
+    zet(haven, x, y, hsh(x, y) > 0.92 && d > 2 ? G_DEEP[Math.max(1, G_DEEP.indexOf(c) - 1)] : c);
+  }
+  if (hsh(x, 3) > 0.55) for (let k = 1; k <= 1 + hsh(x, 4) * 3; k++) zet(haven, x, t - k, hsh(x, 5) > 0.5 ? G_DEEP[3] : G_DEEP[4]);   // grassprieten
+}
+// rietpollen op de dijk
+for (let x = 140; x < MW; x += 60 + Math.round(hsh(x, 1) * 50)) for (let i = 0; i < 9; i++) {
+  const hx = x + i * 2, h = 10 + hsh(hx, 2) * 10, t = dijkTop(hx);
+  for (let y = t - h; y < t; y++) zet(haven, hx, y, i % 3 ? '#e0c080' : '#b8935a');
+  if (i % 3 === 0) blok(haven, hx - 1, t - h - 4, 2, 4, '#8a5a2a');
+}
+schrijf(UIT + 'haven_midden.png', haven);
+
+/* =====================================================================
+   4. DECOR.PNG OPSCHONEN: heg, steigerpalen en bordje eruit.
+   Die worden tegels (heg, palen) en een hint-object (bordje).
+   ===================================================================== */
+const schoon = lees('public/assets/achtergrond/decor.png');
+const wis = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = ((y + j) * schoon.w + x + i) * 4; schoon.d[o + 3] = 0; } };
+wis(572, 130, 42, 84);            // heg
+wis(304, 188, 5, 60); wis(347, 188, 5, 60);   // steigerpalen
+// bordje: eerst de lantaarnpaal erachter onthouden (kolommen met een paal er direct onder)
+const paal = [];
+for (let x = 540; x < 562; x++) if (haal(schoon, x, 199)[3] && haal(schoon, x, 171)[3]) paal.push(x);
+wis(498, 173, 77, 25); wis(531, 197, 9, 15);
+// lantaarnpaal herstellen: de rij onder het bordje omhoog doortrekken
+for (const x of paal) { const c = haal(schoon, x, 199); for (let y = 173; y < 199; y++) zet(schoon, x, y, c); }
+// huismuur rechts herstellen met de gespiegelde linkerkant van hetzelfde huis
+for (let x = 498; x <= 501; x++) for (let y = 173; y < 197; y++) { const c = haal(schoon, 417 + 501 - x, y); if (c[3]) zet(schoon, x, y, c); }
+// en de muur rechts recht doortrekken waar hij onder het bordje doorliep (bakstenen herhalen elke 8 rijen)
+for (let x = 498; x <= 501; x++) if (haal(schoon, x, 199)[3]) for (let y = 178; y < 197; y++) zet(schoon, x, y, haal(schoon, x, y + (y + 16 <= 206 ? 16 : 8)));
+schrijf(UIT + 'decor.png', schoon);
+
+/* Vergrote voorbeelden om te bekijken */
+schrijf(UIT + 'voorbeeld_haven.png', vergroot(tegels, 6));
+schrijf(UIT + 'voorbeeld_decor_objecten.png', vergroot(decor, 3));
+console.log('Klaar: zie tools/uitvoer/');

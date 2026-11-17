@@ -2,6 +2,9 @@
 node_modules/
 dist/
 
+# Tussenresultaten van de tekenscripts (eerst bekijken, dan naar assets kopiëren)
+tools/uitvoer/
+
 # Systeembestanden
 Thumbs.db
 desktop.ini

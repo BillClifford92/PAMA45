@@ -6,8 +6,15 @@
 export const SPEL = {
 
   /* ---------- Level (Tiled-bestand) ---------- */
-  level: 'assets/tiles/level1.tmj',
-  tegelmap: 'assets/tiles/',              // map waarin de tileset-afbeelding uit het .tmj-bestand staat
+  level: 'assets/tiles/level1_haven.tmj', // kade + havenhoofd + strandje (het oude level1.tmj kan weg als je tevreden bent)
+  tegelmap: 'assets/tiles/',              // map waarin het .tmj-bestand staat (tileset-afbeeldingen zijn relatief daaraan)
+  /* Hoe het level werkt (in Tiled):
+     - Tegellagen 'Achter', 'Grond', 'Voorgrond': worden getekend (Voorgrond vóór de figuren).
+     - Of een tegel massief is, staat in de tileset bij de tegel zelf: eigenschap 'massief' (dicht)
+       of 'platform' (van onderen doorheen springen, erop staan; OMLAAG + SPRING = eraf).
+     - Laag 'Botsing': alleen nog voor onzichtbare muren.
+     - Objecten: voorwerp, vijand, checkpoint, start, einde, hint, duwblok. Objecten met een plaatje
+       uit de tileset 'decor_objecten' zonder type zijn versiering (eigenschap 'voor' = vóór de figuren). */
 
   /* ---------- Afbeeldingen ---------- */
   plaatjes: {
@@ -19,9 +26,10 @@ export const SPEL = {
     zee_glinster:  { pad: 'assets/achtergrond/zee_glinster.png' },
     bomen_ver:     { pad: 'assets/achtergrond/bomen_ver.png' },
     bomen_midden:  { pad: 'assets/achtergrond/bomen_midden.png' },
+    haven_midden:  { pad: 'assets/achtergrond/haven_midden.png' },   // middengrond na de bomen: dijk, masten, havenlicht
     windmolen:     { pad: 'assets/achtergrond/windmolen.png', cellen: [8, 1] },
     water:         { pad: 'assets/achtergrond/water.png',     cellen: [4, 1] },
-    decor:         { pad: 'assets/achtergrond/decor.png' }
+    decor:         { pad: 'assets/achtergrond/decor_kade.png' }    // huizen en lantaarns van de kade (zonder heg, palen en bordje)
   },
 
   /* Bitmaplettertype: cellen van 6x11 (letter 5x7 linksboven op rij 1, staartjes tot rij 9, 1 pixel tussenruimte).
@@ -34,8 +42,9 @@ export const SPEL = {
 
   /* Figuren: welk vakje in characters.png (telt vanaf 0, rij voor rij) */
   figuren: {
-    Opa: { staan: 0, lopen1: 1, lopen2: 2, springen: 3, sprong: 6.2, kan: 'JE SPEELT MET OPA' },
-    Oma: { staan: 4, lopen1: 5, lopen2: 6, springen: 7, sprong: 7.3, kan: 'OMA SPRINGT HOGER' },
+    // duwen: true = kan een duwblok (de kliko) verschuiven
+    Opa: { staan: 0, lopen1: 1, lopen2: 2, springen: 3, sprong: 6.2, duwen: true,  kan: 'OPA KAN DUWEN' },
+    Oma: { staan: 4, lopen1: 5, lopen2: 6, springen: 7, sprong: 7.3, duwen: false, kan: 'OMA SPRINGT HOGER' },
     // waar staat de linkerbovenhoek van het vakje (24x40) ten opzichte van de botsdoos (12x32)?
     verschuiving: [-6, -5]
   },
@@ -45,6 +54,7 @@ export const SPEL = {
      Ontbreekt een bestand, dan speelt het spel gewoon verder zonder dat geluid. */
   geluid: {
     muziek:   'assets/audio/bach_bwv577.mp3',      // bijv. Bach BWV 577 (8-bit)
+    muziek_chip: 'assets/audio/bach_bwv846_chip.wav', // Bach BWV 846 als chiptune (gemaakt met tools/maak_chiptune.mjs)
     sprong:   'assets/audio/sprong.wav',
     oppakken: 'assets/audio/oppakken.wav',
     powerup:  'assets/audio/powerup.wav',
@@ -59,9 +69,17 @@ export const SPEL = {
     koffie_2: 'assets/audio/koffie_2.wav',    // robotstem: "Reservoir vullen!"
     koffie_3: 'assets/audio/koffie_3.wav',     // robotstem: "Lekbakje legen!"
     koffie_4: 'assets/audio/koffie_4.wav',    // robotstem: "Koffieprut bakje is vol!"
-    koffie_5: 'assets/audio/koffie_5.wav'     // robotstem: "Lekbakje legen!"
+    koffie_5: 'assets/audio/koffie_5.wav',    // robotstem: "Lekbakje legen!"
+    duwen:    'assets/audio/duwen.wav'        // Opa duwt de kliko (gemaakt met tools/maak_geluiden.mjs)
   },
   volumeStart: { muziek: 60, geluid: 80, stem: 90 },   // procenten
+
+  /* Muziekstukken waaruit je kiest in het menu (Esc > MUZIEKSTUK).
+     geluid = een naam uit het blok 'geluid' hierboven. Het eerste stuk speelt standaard. */
+  muziekstukken: [
+    { naam: 'BACH BWV 577',      geluid: 'muziek' },
+    { naam: 'BACH BWV 846 CHIP', geluid: 'muziek_chip' }
+  ],
 
   /* ---------- Koffiemachine ---------- */
   koffieTeksten: [
@@ -83,8 +101,13 @@ export const SPEL = {
     hart:    { vakje: 5, punten: 0,   naam: 'EXTRA HART',              tekst: 'Een hartje erbij!', powerup: true }
   },
   /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella) of 'leven' (+1 hart).
-     powerup: true = werkt direct bij oppakken (komt niet in tas of snelbalk). */
-  tas: ['foto', 'ringen', 'koffie', 'schelp', 'rivella'],     // volgorde van de vakjes in de tas
+     powerup: true = werkt direct bij oppakken (komt niet in tas of snelbalk).
+     afbeelding (optioneel): een grotere PNG (max. ca. 120x72) die in de tas wordt getoond, bijv.
+       afbeelding: 'assets/herinneringen/trouwfoto.png'   (maken van een foto: zie tools/omzetten.mjs)
+     NIEUW VOORWERP: icoon in een vrij vakje van objects.png, een regel hierboven, eventueel in 'tas',
+     en in Tiled een object met Type 'voorwerp' en als Naam de sleutel (bijv. 'foto').
+     WEGHALEN: haal de regel hierboven en uit 'tas' weg; objecten in Tiled zonder regel worden overgeslagen. */
+  tas: ['foto', 'ringen', 'koffie', 'schelp', 'rivella'],     // volgorde van de vakjes in de tas (zoveel als je wilt)
   snelbalkVakjes: 5,                                          // aantal vakjes onderaan het scherm
 
   /* Sneltoetsen-uitleg bij de start (maximaal ca. 75 tekens per regel) */
@@ -93,6 +116,25 @@ export const SPEL = {
     'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = TAS   ESC = MENU'
   ],
   hartVol: 5, hartLeeg: 6, meeuw: [7, 8],                     // vakjes in objects.png
+
+  /* ---------- Hints ----------
+     Teksten van de hint-paaltjes. In Tiled: een object (plaatje 'hintpaal') met Type 'hint'
+     en als Naam een sleutel hieronder. Sommige hints komen ook vanzelf als iets niet lukt:
+     te_zwaar (Oma duwt de kliko), te_hoog (Opa staat te lang voor een hoge muur). */
+  hints: {
+    oma_hoger: 'OMA SPRINGT HOGER! TE HOOG VOOR OPA? DRUK OP Q.',
+    kliko:     'OPA KAN DE KLIKO DUWEN. ZET HEM TEGEN HET HAVENHOOFD ALS OPSTAPJE!',
+    steiger:   'SPRING VAN ONDEREN OP DE STEIGER. OMLAAG + SPRINGEN = ER WEER AF.',
+    te_zwaar:  'TE ZWAAR VOOR OMA! WISSEL MET Q: OPA KAN DUWEN.',
+    te_hoog:   'TE HOOG! WISSEL MET Q NAAR OMA, OF ZOEK EEN OPSTAPJE.'
+  },
+
+  /* ---------- Duwblokken (alleen wie 'duwen: true' heeft, kan ze verschuiven) ----------
+     In Tiled: een object (plaatje 'kliko') met Type 'duwblok' en als Naam een sleutel hieronder.
+     vakje/duwvakje = plaatje in decor_objecten.png (stil / tijdens duwen); breedte/hoogte = botsdoos. */
+  duwblokken: {
+    kliko: { vakje: 1, duwvakje: 2, breedte: 22, hoogte: 30, snelheid: 1.1 }
+  },
 
   /* ---------- Knoppen ----------
      Per actie: welke toetsen (keyboard) en welke controllerknoppen (gamepad).
@@ -103,7 +145,7 @@ export const SPEL = {
     links:    { keyboard: ['left', 'a'],         gamepad: ['dpad-left'] },
     rechts:   { keyboard: ['right', 'd'],        gamepad: ['dpad-right'] },
     omhoog:   { keyboard: ['up', 'w'],           gamepad: ['dpad-up'] },     // in menu's
-    omlaag:   { keyboard: ['down', 's'],         gamepad: ['dpad-down'] },   // in menu's
+    omlaag:   { keyboard: ['down', 's'],         gamepad: ['dpad-down'] },   // in menu's, en met springen: van een steiger af
     springen: { keyboard: ['space', 'up', 'w'],  gamepad: ['south'] },
     bevestig: { keyboard: ['enter', 'space'],    gamepad: ['south', 'start'] },
     terug:    { keyboard: ['escape'],            gamepad: ['east'] },        // pop-up sluiten

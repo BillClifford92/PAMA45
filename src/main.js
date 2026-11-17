@@ -42,6 +42,9 @@ async function start() {
 
   const geluidAanwezig = {};
   await Promise.all(Object.entries(CFG.geluid).map(async ([naam, pad]) => { geluidAanwezig[naam] = await bestaat(pad); }));
+  if ((level.tilesets || []).some(t => t.source)) { meld('Het level gebruikt een losse tileset (.tsx). Kies in Tiled bij de tileset <b>Inbedden in kaart</b> (Embed tileset).'); return; }
+  // optionele grote afbeeldingen van voorwerpen (voor de tas); ontbreekt er een, dan wordt het icoon getoond
+  await Promise.all(Object.entries(CFG.voorwerpen).filter(([, v]) => v.afbeelding).map(async ([id, v]) => { if (await bestaat(v.afbeelding)) AFBEELDING[id] = 'herinnering_' + id; }));
 
   const canvas = document.getElementById('spel');
   kaplay({
@@ -85,9 +88,13 @@ function maakAnims() {
     water: { golf: { from: 0, to: 3, loop: true, speed: 5 } }
   };
 }
+const AFBEELDING = {};   // voorwerp-id -> spritenaam van de grote afbeelding (alleen als het bestand bestaat)
+/* Elke tileset uit het Tiled-bestand wordt een sprite 'tegelset_<naam>' (vakjes = tegels). */
 function laadAlles(level, geluidAanwezig) {
-  const ts = level.tilesets[0];
-  loadSprite('tegels', CFG.tegelmap + ts.image, { sliceX: ts.columns, sliceY: Math.round(ts.imageheight / ts.tileheight) });
+  for (const ts of level.tilesets) {
+    loadSprite('tegelset_' + ts.name, CFG.tegelmap + ts.image, { sliceX: ts.columns, sliceY: Math.round(ts.tilecount / ts.columns) });
+  }
+  for (const [id, naam] of Object.entries(AFBEELDING)) loadSprite(naam, CFG.voorwerpen[id].afbeelding);
   const anims = maakAnims();
   for (const [naam, p] of Object.entries(CFG.plaatjes)) {
     const opt = p.cellen ? { sliceX: p.cellen[0], sliceY: p.cellen[1] } : {};
@@ -146,16 +153,38 @@ function randTekst(inhoud, o = {}) {
 function bouwSpel(level, geluidAanwezig) {
   const T = level.tilewidth, MW = level.width, MH = level.height, WORLD = MW * T;
   const laag = n => level.layers.find(l => l.name === n);
-  const GROND = laag('Grond').data, BOTS = laag('Botsing').data, OBJ = laag('Objecten').objects;
+  const OBJ = (laag('Objecten') || { objects: [] }).objects;
   const prop = (o, n, d) => { const p = (o.properties || []).find(q => q.name === n); return p ? p.value : d; };
   const WATER = prop(level, 'waterniveau', (MH - 4) * T + 34);
   const LEVELNAAM = prop(level, 'naam', '');
-  const vast = (tx, ty) => tx < 0 || tx >= MW ? true : ty < 0 || ty >= MH ? false : BOTS[ty * MW + tx] > 0;
+
+  /* ---- tegels en tilesets ----
+     Een gid (nummer in een tegellaag) hoort bij de tileset met de grootste firstgid <= gid.
+     Eigenschappen per tegel (in Tiled bij de tileset ingesteld): massief, platform. */
+  const GID = 0x1fffffff, SPIEGEL = 0x80000000;
+  const SETS = level.tilesets.map(ts => {
+    const eig = {};
+    (ts.tiles || []).forEach(t => { eig[t.id] = {}; (t.properties || []).forEach(p => { eig[t.id][p.name] = p.value; }); });
+    return { eerste: ts.firstgid, sprite: 'tegelset_' + ts.name, tw: ts.tilewidth, th: ts.tileheight, eig };
+  }).sort((a, b) => b.eerste - a.eerste);
+  const tegelVan = gid => { gid &= GID; if (!gid) return null; const s = SETS.find(q => gid >= q.eerste); return s ? { ...s, vak: gid - s.eerste, e: s.eig[gid - s.eerste] || {} } : null; };
+  const BOTS = laag('Botsing') ? laag('Botsing').data : null;
+  const TEKENLAGEN = level.layers.filter(l => l.type === 'tilelayer' && l.name !== 'Botsing' && l.visible !== false);
+  /* SOORT per vakje: 0 = leeg, 1 = massief, 2 = platform (van onderen doorheen, erop staan) */
+  const SOORT = new Uint8Array(MW * MH);
+  TEKENLAGEN.forEach(l => l.data.forEach((gid, i) => { const t = tegelVan(gid); if (!t) return; if (t.e.massief) SOORT[i] = 1; else if (t.e.platform && SOORT[i] !== 1) SOORT[i] = 2; }));
+  if (BOTS) BOTS.forEach((gid, i) => { if (gid) SOORT[i] = 1; });   // onzichtbare muren
+  const vast = (tx, ty) => tx < 0 || tx >= MW ? true : ty < 0 || ty >= MH ? false : SOORT[ty * MW + tx] === 1;
+  const plank = (tx, ty) => tx >= 0 && tx < MW && ty >= 0 && ty < MH && SOORT[ty * MW + tx] === 2;
+  /* Voet van een object: tegel-objecten (met plaatje) staan met hun onderrand op y; punten/rechthoeken met hun onderkant. */
+  const voet = o => o.gid ? { x: o.x + (o.width || 0) / 2, y: o.y } : { x: o.x + (o.width || 0) / 2, y: o.y + (o.height || 0) };
   const PW = 12, PH = 32, G = 0.34, F = CFG.figuren;
   const START = OBJ.find(o => o.type === 'start') || { x: 48, y: 176 };
   const EINDE = OBJ.find(o => o.type === 'einde');
   const VLAGGEN = OBJ.filter(o => o.type === 'checkpoint').map(o => o.x).sort((a, b) => a - b);
-  const grondY = x => { const tx = Math.floor(x / T); for (let ty = 0; ty < MH; ty++) if (vast(tx, ty)) return ty * T; return H; };
+  const grondY = (x, vanaf) => { const tx = Math.floor(x / T); for (let ty = Math.max(0, Math.floor((vanaf || 0) / T)); ty < MH; ty++) if (vast(tx, ty) || plank(tx, ty)) return ty * T; return H; };
+  const BLOKSOORT = OBJ.filter(o => o.type === 'duwblok' && CFG.duwblokken && CFG.duwblokken[o.name]);
+  const HINTS = OBJ.filter(o => o.type === 'hint' && CFG.hints && CFG.hints[o.name]).map(o => ({ ...voet(o), tekst: CFG.hints[o.name] }));
 
   /* ---- geluid ---- */
   const VOL = { ...CFG.volumeStart };
@@ -169,9 +198,17 @@ function bouwSpel(level, geluidAanwezig) {
     if (vol <= 0) return null;
     try { return play(naam, { volume: vol }); } catch (e) { return null; }
   }
+  /* Muziekstukken uit config.js; de keuze (VOL.stuk) wordt samen met de volumes bewaard. */
+  const STUKKEN = (CFG.muziekstukken || [{ naam: 'MUZIEK', geluid: 'muziek' }]).filter(s => geluidAanwezig[s.geluid]);
+  if (!(VOL.stuk >= 0 && VOL.stuk < STUKKEN.length)) VOL.stuk = 0;
   function startMuziek() {
-    if (muziek || !geluidAanwezig.muziek) return;
-    try { muziek = play('muziek', { loop: true, volume: v(VOL.muziek) }); } catch (e) {}
+    if (muziek || !STUKKEN.length) return;
+    try { muziek = play(STUKKEN[VOL.stuk].geluid, { loop: true, volume: v(VOL.muziek) }); } catch (e) {}
+  }
+  function wisselMuziek(richting) {
+    if (STUKKEN.length < 2) return;
+    VOL.stuk = (VOL.stuk + richting + STUKKEN.length) % STUKKEN.length; bewaarVolume();
+    if (muziek) { try { muziek.stop(); } catch (e) {} muziek = null; startMuziek(); }
   }
   function zetMuziekVolume() { if (muziek) muziek.volume = v(VOL.muziek); }
   function stilStem() { if (stem) { try { stem.stop(); } catch (e) {} stem = null; } }
@@ -184,11 +221,14 @@ function bouwSpel(level, geluidAanwezig) {
     S = {
       t: 0, wie: 'Opa', harten: 3, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
       vlag: { x: START.x, y: START.y + 32 - PH },
-      p: { x: START.x, y: START.y + 32 - PH, vx: 0, vy: 0, kant: 1, op: false, coy: 0, buf: 0, onkw: 0 },
+      p: { x: START.x, y: START.y + 32 - PH, vx: 0, vy: 0, kant: 1, op: false, coy: 0, buf: 0, onkw: 0, door: 0 },
       spoor: [], deeltjes: [], popup: null,
       balk: new Array(CFG.snelbalkVakjes || 5).fill(null), keus: 0, keusT: -999,
       voorwerpen: OBJ.filter(o => o.type === 'voorwerp' && CFG.voorwerpen[o.name]).map(o => ({ id: o.name, x: o.x, y: o.y, weg: false })),
       vlaggenGehaald: {},
+      // duwblokken (de kliko): eigen positie, valt en drijft, Opa kan hem schuiven
+      blokken: BLOKSOORT.map(o => { const s = CFG.duwblokken[o.name], v = voet(o); return { naam: o.name, s, x: v.x - s.breedte / 2, y: v.y - s.hoogte, w: s.breedte, h: s.hoogte, vy: 0, duwT: 0 }; }),
+      melding: null, meldingGehad: {}, tegenBlok: 0, tegenMuur: 0, duwt: false,
       koffie: ko ? { x: ko.x, y: ko.y - 35, w: 28, h: 35, van: prop(ko, 'van', ko.x - 80), tot: prop(ko, 'tot', ko.x + 80), r: -1, zin: -1, slaapt: false } : null,
       meeuw: me ? { mx: (prop(me, 'van', me.x - 160) + prop(me, 'tot', me.x + 160)) / 2, br: (prop(me, 'tot', me.x + 160) - prop(me, 'van', me.x - 160)) / 2, y: me.y, x: me.x, yy: me.y, kant: 1, stil: 0 } : null
     };
@@ -212,6 +252,45 @@ function bouwSpel(level, geluidAanwezig) {
     if (p.onkw > 0) return;
     speel('au'); S.harten--; if (S.harten <= 0) S.harten = 3;
     p.onkw = 90; p.vy = -3.6; p.vx = -p.kant * 2.6; vonk(p.x + 6, p.y + 10, '#ff3b5c', 8);
+  }
+
+  /* ---- hulpjes voor botsen, platforms en duwblokken ---- */
+  const raakt = (x, y, w, h, q) => x < q.x + q.w && x + w > q.x && y < q.y + q.h && y + h > q.y;
+  /* staat de speler op een platform (en niet op iets massiefs)? */
+  function staatOpPlank(p) {
+    const ty = Math.floor((p.y + PH) / T), x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + PW - 1) / T);
+    let ja = false; for (let x = x0; x <= x1; x++) { if (vast(x, ty)) return false; if (plank(x, ty)) ja = true; } return ja;
+  }
+  /* hoeveel tegels hoog is de muur vlak voor de speler (gerekend vanaf de voeten)? */
+  function muurHoogte(p, richting) {
+    const kol = Math.floor((richting > 0 ? p.x + PW + 0.9 : p.x - 0.9) / T); let n = 0;   // de tegel direct naast de speler
+    for (let ty = Math.floor((p.y + PH - 1) / T); ty >= 0 && vast(kol, ty); ty--) n++; return n;
+  }
+  /* duwblok direct naast de speler in de looprichting */
+  function blokNaast(p, richting) {
+    return S.blokken.find(q => p.y + PH > q.y + 1 && p.y < q.y + q.h &&
+      (richting > 0 ? Math.abs(p.x + PW - q.x) < 1.5 : Math.abs(p.x - (q.x + q.w)) < 1.5));
+  }
+  /* kan het blok dx opschuiven zonder in een muur of ander blok te komen (en staat het op iets)? */
+  function blokVrij(q, dx) {
+    if (q.vy !== 0) return false;
+    const nx = q.x + dx, kol = Math.floor((dx > 0 ? nx + q.w - 1 : nx) / T);
+    for (let ty = Math.floor(q.y / T); ty <= Math.floor((q.y + q.h - 1) / T); ty++) if (vast(kol, ty)) return false;
+    return !S.blokken.some(o => o !== q && raakt(nx, q.y, q.w, q.h, o));
+  }
+  /* zwaartekracht voor een duwblok; in het water blijft hij drijven (en is hij een opstapje) */
+  function valBlok(q) {
+    q.vy = Math.min(q.vy + G, 7); q.y += q.vy;
+    const x0 = Math.floor(q.x / T), x1 = Math.floor((q.x + q.w - 1) / T), ty = Math.floor((q.y + q.h - 1) / T);
+    for (let x = x0; x <= x1; x++) if (vast(x, ty) || plank(x, ty)) { q.y = ty * T - q.h; q.vy = 0; break; }
+    const drijf = WATER + 6;
+    if (q.y + q.h > drijf) { q.y = drijf - q.h; q.vy = 0; q.drijft = true; }
+  }
+  /* korte melding bovenin het scherm (tekst uit config.hints), niet te vaak dezelfde */
+  function toonHint(sleutel) {
+    const tekst = CFG.hints && CFG.hints[sleutel]; if (!tekst) return;
+    if (S.meldingGehad[sleutel] && S.t - S.meldingGehad[sleutel] < 600) return;
+    S.meldingGehad[sleutel] = S.t; S.melding = { tekst, t: 240 };
   }
 
   /* ---- invoer (wordt per vaste stap gelezen) ---- */
@@ -243,21 +322,47 @@ function bouwSpel(level, geluidAanwezig) {
     const acc = p.op ? .3 : .2; p.vx += Math.max(-acc, Math.min(acc, tx * (S.boost > 0 ? 2.3 : 1.9) - p.vx)); if (tx) p.kant = tx;
     if (springDruk) { p.buf = 6; springDruk = false; } else if (p.buf > 0) p.buf--;
     if (p.op) p.coy = 6; else if (p.coy > 0) p.coy--;
+    if (p.door > 0) p.door--;
+    // OMLAAG + SPRINGEN op een steiger (platform): er doorheen naar beneden
+    if (p.buf > 0 && p.coy > 0 && knopVast('omlaag') && staatOpPlank(p)) { p.door = 10; p.buf = 0; p.coy = 0; p.op = false; p.y += 1; }
     if (p.buf > 0 && p.coy > 0) { p.vy = -F[S.wie].sprong * (S.boost > 0 ? 1.12 : 1); p.op = false; p.coy = 0; p.buf = 0; speel('sprong'); }
     if (!vast2 && p.vy < -2.4) p.vy = -2.4;
     p.vy = Math.min(p.vy + G, 7);
-    // horizontaal
+    // duwen: tegen een duwblok aan lopen
+    S.duwt = false;
+    const b = tx ? blokNaast(p, tx) : null;
+    if (b) {
+      if (F[S.wie].duwen && p.op && blokVrij(b, tx * b.s.snelheid)) {
+        b.x += tx * b.s.snelheid; p.vx = tx * b.s.snelheid; S.duwt = true; b.duwT++;
+        if (b.duwT % 14 === 1) speel('duwen');
+      } else {
+        p.vx = 0;
+        if (!F[S.wie].duwen && ++S.tegenBlok === 30) toonHint('te_zwaar');
+      }
+    } else S.tegenBlok = 0;
+    // horizontaal: tegels en duwblokken
     p.x += p.vx;
     { const y0 = Math.floor(p.y / T), y1 = Math.floor((p.y + PH - 1) / T);
       if (p.vx > 0) { const t2 = Math.floor((p.x + PW - 1) / T); for (let ty = y0; ty <= y1; ty++) if (vast(t2, ty)) { p.x = t2 * T - PW; p.vx = 0; break; } }
       else if (p.vx < 0) { const t2 = Math.floor(p.x / T); for (let ty = y0; ty <= y1; ty++) if (vast(t2, ty)) { p.x = (t2 + 1) * T; p.vx = 0; break; } } }
-    // verticaal
+    for (const q of S.blokken) if (raakt(p.x, p.y, PW, PH, q)) { if (p.x + PW / 2 < q.x + q.w / 2) p.x = q.x - PW; else p.x = q.x + q.w; p.vx = 0; }
+    // te hoge muur? (na een tijdje ertegenaan lopen, als de muur hoger is dan dit figuur kan springen)
+    if (tx && p.coy > 0 && muurHoogte(p, tx) > 0) { if (++S.tegenMuur === 50 && muurHoogte(p, tx) * T > F[S.wie].sprong ** 2 / (2 * G)) toonHint('te_hoog'); } else if (!tx) S.tegenMuur = 0;
+    // verticaal: massieve tegels, platforms (alleen van boven) en duwblokken
+    const vorigOnder = p.y + PH;
     p.y += p.vy; p.op = false;
     { const x0 = Math.floor(p.x / T), x1 = Math.floor((p.x + PW - 1) / T);
-      if (p.vy > 0) { const ty = Math.floor((p.y + PH - 1) / T); for (let x = x0; x <= x1; x++) if (vast(x, ty)) { p.y = ty * T - PH; p.vy = 0; p.op = true; break; } }
+      if (p.vy > 0) { const ty = Math.floor((p.y + PH - 1) / T); for (let x = x0; x <= x1; x++) if (vast(x, ty) || (plank(x, ty) && !p.door && vorigOnder <= ty * T + 4 /* +4: een staand figuur zakt elke stap een fractie */)) { p.y = ty * T - PH; p.vy = 0; p.op = true; break; } }
       else if (p.vy < 0) { const ty = Math.floor(p.y / T); for (let x = x0; x <= x1; x++) if (vast(x, ty)) { p.y = (ty + 1) * T; p.vy = 0; break; } } }
+    for (const q of S.blokken) if (raakt(p.x, p.y, PW, PH, q)) {
+      if (vorigOnder <= q.y + 4) { p.y = q.y - PH; p.vy = 0; p.op = true; }
+      else if (p.vy < 0) { p.y = q.y + q.h; p.vy = 0; }
+    }
     if (p.y + PH > WATER) au(true);
     if (p.onkw > 0) p.onkw--;
+    // duwblokken vallen (en drijven in het water)
+    S.blokken.forEach(valBlok);
+    if (S.melding && --S.melding.t <= 0) S.melding = null;
 
     // vlaggen
     VLAGGEN.forEach(fx => { if (!S.vlaggenGehaald[fx] && p.x > fx && p.op) { S.vlaggenGehaald[fx] = true; S.vlag = { x: fx + 14, y: grondY(fx + 14) - PH }; speel('vlag'); vonk(fx, grondY(fx) - 20, '#ffd23f', 10); } });
@@ -277,37 +382,54 @@ function bouwSpel(level, geluidAanwezig) {
   function camera() { setCamPos(vec2(camX() + W / 2, H / 2)); }
 
   /* ---- de wereld: achtergrond, tegels, voorwerpen, figuren, vijanden ---- */
-  const TURB = [[60, 34], [190, 29], [305, 38], [430, 31], [545, 35]];
+  /* windmolens in de verte (x in de laag die 0,1x meeschuift); genoeg voor een lang level */
+  const TURB = []; for (let x = 60; x < 60 + (WORLD - W) * .1 + W; x += 115) TURB.push(x + ((x * 7) % 23));
+  const breedte = naam => { const s = getSprite(naam); return s && s.data ? s.data.width : W; };
   function bouwWereld() {
-    // achtergrondlagen: vast op het scherm, schuiven trager mee dan de camera (diepte)
-    const achter = (naam, factor, y, diepte, extraX) => add([
-      sprite(naam), pos(0, y), fixed(), z(diepte),
-      { update() { this.pos.x = -Math.floor(camX() * factor) + (extraX ? extraX() : 0); } }
-    ]);
+    /* achtergrondlagen: vast op het scherm, schuiven trager mee dan de camera (diepte).
+       herhaal: het plaatje wordt naast zichzelf herhaald zodat ook een lang level gevuld blijft.
+       vanaf:   x waar het plaatje in die laag begint (zonder herhalen). */
+    const achter = (naam, factor, y, diepte, o = {}) => add([pos(0, y), fixed(), z(diepte), {
+      draw() {
+        const bw = breedte(naam), x0 = -Math.floor(camX() * factor) + (o.extra ? o.extra() : 0) + (o.vanaf || 0);
+        if (o.herhaal === false) { if (x0 < W && x0 + bw > 0) plaatje(naam, 0, x0, 0); return; }
+        for (let x = ((x0 % bw) + bw) % bw - bw; x < W; x += bw) plaatje(naam, 0, x, 0);
+      }
+    }]);
     achter('lucht', .03, 0, 1);
     achter('zee', .05, 112, 2);
-    const glinster = () => -(Math.floor(S.t / 14) % 560);   // glinstering drijft langzaam opzij
-    achter('zee_glinster', .05, 112, 3, glinster);
-    achter('zee_glinster', .05, 112, 3, () => glinster() + 560);
-    TURB.forEach(([x]) => add([
+    achter('zee_glinster', .05, 112, 3, { extra: () => -(Math.floor(S.t / 14) % 560) });   // glinstering drijft langzaam opzij
+    TURB.forEach(x => add([
       sprite('windmolen', { anim: 'draaien' }), pos(0, 112 - 3 - 47), fixed(), z(4),
       { update() { const sx = x - camX() * .1; this.pos.x = Math.round(sx - 19); this.hidden = sx < -30 || sx > W + 30; } }
     ]));
     achter('bomen_ver', .22, 0, 5);
-    achter('bomen_midden', .5, 0, 6);
+    // middengrond: eerst de bomen langs de kade, daarna de dijk bij de haven
+    achter('bomen_midden', .5, 0, 6, { herhaal: false });
+    achter('haven_midden', .5, 0, 6, { herhaal: false, vanaf: breedte('bomen_midden') });
+    achter('haven_midden', .5, 0, 6, { herhaal: false, vanaf: breedte('bomen_midden') + breedte('haven_midden') });
 
     // alles hieronder staat in wereldcoördinaten (de camera schuift eroverheen)
     wereld = add([pos(0, 0), z(10), 'wereld']);
     for (let x = 0; x < WORLD + 64; x += 64) wereld.add([sprite('water', { anim: 'golf' }), pos(x, WATER - 12), z(1)]);
     wereld.add([sprite('decor'), pos(0, 0), z(2)]);
-    wereld.add([pos(0, 0), z(3), {   // tegellaag 'Grond': alleen de tegels die in beeld zijn
+    // tegellagen uit Tiled, in de volgorde van het bestand; 'Voorgrond' komt vóór de figuren
+    TEKENLAGEN.forEach((l, i) => wereld.add([pos(0, 0), z(l.name === 'Voorgrond' ? 13 : 3 + i * 0.01), {
       draw() {
         const cam = camX(), tx0 = Math.max(0, Math.floor(cam / T)), tx1 = Math.min(MW - 1, Math.floor((cam + W) / T));
         for (let ty = 0; ty < MH; ty++) for (let tx = tx0; tx <= tx1; tx++) {
-          const gid = GROND[ty * MW + tx] & 0x1fffffff; if (gid > 0) plaatje('tegels', gid - 1, tx * T, ty * T);
+          const g = l.data[ty * MW + tx]; if (!g) continue;
+          const t = tegelVan(g); if (t) plaatje(t.sprite, t.vak, tx * T, ty * T, g & SPIEGEL ? { flipX: true } : undefined);
         }
       }
-    }]);
+    }]));
+    // versiering en hint-paaltjes: objecten met een plaatje uit een tileset (niet de duwblokken, die bewegen)
+    OBJ.filter(o => o.gid && o.type !== 'duwblok').forEach(o => {
+      const t = tegelVan(o.gid); if (!t) return;
+      wereld.add([sprite(t.sprite, { frame: t.vak, flipX: !!(o.gid & SPIEGEL) }), pos(Math.round(o.x), Math.round(o.y - t.th)), z(prop(o, 'voor', false) ? 13 : 2.5)]);
+    });
+    maakBlokken();
+    maakHints();
     S.voorwerpen.forEach((it, i) => { if (!it.weg) maakVoorwerp(it, i); });
     const speler = maakFiguren();
     maakKoffie(speler);
@@ -315,6 +437,36 @@ function bouwSpel(level, geluidAanwezig) {
     speler.onCollide('voorwerp', pakOp);
     wereld.add([z(11), { draw() { S.deeltjes.forEach(q => blok(q.x, q.y, 1, 1, q.k)); } }]);   // vonkjes
     camera();
+  }
+
+  /* ---- duwblokken (kliko): plaatje uit de tileset decor_objecten, midden-onder op het blok ---- */
+  function maakBlokken() {
+    const set = SETS.find(s => s.sprite === 'tegelset_decor_objecten'); if (!set) return;
+    S.blokken.forEach(q => {
+      const obj = wereld.add([sprite(set.sprite, { frame: q.s.vakje }), pos(), z(6)]);
+      obj.onUpdate(() => {
+        const dobber = q.drijft ? Math.round(Math.sin(S.t / 20)) : 0;
+        obj.pos = vec2(Math.round(q.x + q.w / 2 - set.tw / 2), Math.round(q.y + q.h - set.th) + dobber);
+        obj.frame = S.duwt && blokNaast(S.p, S.p.kant) === q && (S.t >> 3) % 2 ? q.s.duwvakje : q.s.vakje;
+      });
+    });
+  }
+  /* ---- hint-paaltjes: tekstballon in bitmaptekst als je dichtbij staat ---- */
+  function maakHints() {
+    wereld.add([z(14), {
+      draw() {
+        if (S.demo || S.klaar) return;
+        const p = S.p, mx = p.x + PW / 2;
+        HINTS.forEach(h => {
+          if (Math.abs(mx - h.x) > 40 || Math.abs(p.y + PH - h.y) > 70) return;
+          const regels = afbreken(h.tekst, 150, 1), bw = Math.max(...regels.map(r => tekstBreedte(r))) + 10, bh = regels.length * 10 + 6;
+          const cam = camX(), bx = Math.max(cam + 2, Math.min(cam + W - bw - 2, Math.round(h.x - bw / 2))), by = h.y - 42 - bh;
+          blok(bx - 1, by - 1, bw + 2, bh + 2, OUT); blok(bx, by, bw, bh, '#fff8e0');
+          blok(h.x - 2, by + bh + 1, 5, 2, OUT); blok(h.x - 1, by + bh, 3, 2, '#fff8e0');
+          regels.forEach((r, i) => tekst(r, bx + 5, by + 4 + i * 10, OUT, 1, false));
+        });
+      }
+    }]);
   }
 
   /* ---- voorwerpen ---- */
@@ -468,6 +620,16 @@ function bouwSpel(level, geluidAanwezig) {
     hud.add([pos(W / 2, 44), randTekst(() => S.flits > 0 ? F[S.wie].kan : '', { sc: 2, uitlijn: 'midden' })]);
     hud.add([pos(W / 2, 70), randTekst(() => S.t < 180 && LEVELNAAM ? LEVELNAAM.toUpperCase() : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
     CFG.hulpregels.forEach((r, i) => hud.add([pos(W / 2, H - 74 + i * 12), randTekst(() => S.t < 600 && !S.klaar ? r : '', { uitlijn: 'midden' })]));
+    // melding (hint die vanzelf verschijnt, bijv. 'te zwaar voor Oma')
+    hud.add([pos(0, 0), {
+      draw() {
+        if (!S.melding || S.klaar) return;
+        const regels = afbreken(S.melding.tekst, 300, 1), bw = Math.max(...regels.map(r => tekstBreedte(r))) + 14, bh = regels.length * 11 + 8;
+        const bx = Math.round(W / 2 - bw / 2), by = 92;
+        blok(bx - 1, by - 1, bw + 2, bh + 2, OUT); blok(bx, by, bw, bh, '#22285e'); blok(bx, by, bw, 1, '#ffd23f'); blok(bx, by + bh - 1, bw, 1, '#ffd23f');
+        regels.forEach((r, i) => tekstM(r, W / 2, by + 5 + i * 11, '#ffffff', 1));
+      }
+    }]);
     bouwSnelbalk(hud);
   }
   /* Snelbalk (zoals in Minecraft): vakjes onderaan, Z/X (of 1-5) om te kiezen, E om te gebruiken */
@@ -510,6 +672,8 @@ function bouwSpel(level, geluidAanwezig) {
   function kiesVak(i) { S.keus = (i + S.balk.length) % S.balk.length; S.keusT = S.t; speel('menu'); }
 
   /* ---- pop-ups (tas, voorwerp bekijken, menu): één fixed-object dat tekent ---- */
+  /* de tas: alleen voorwerpen die ook in config.voorwerpen staan (weggehaalde voorwerpen vallen vanzelf weg) */
+  const TAS_KOL = 6, TASLIJST = () => CFG.tas.filter(id => CFG.voorwerpen[id]);
   function grootIcoon(id, cx, cy, sc) { plaatje('voorwerpen', CFG.voorwerpen[id].vakje, cx - 16 * sc, cy - 16 * sc, { width: 32 * sc, height: 32 * sc }); }
   function tekenPopup() {
     const m = S.popup; if (!m) return; m.t++;
@@ -517,27 +681,40 @@ function bouwSpel(level, geluidAanwezig) {
     if (m.soort === 'vondst') {
       const info = CFG.voorwerpen[m.id], x = 80, y = 16, w = 320, h = 238, cy = y + 54;
       paneel(x, y, w, h);
-      blok(W / 2 - 34, cy - 34, 68, 68, '#2c3478'); blok(W / 2 - 30, cy - 30, 60, 60, '#3a4290');
-      grootIcoon(m.id, W / 2, cy + Math.round(Math.sin(m.t / 14) * 2), 3);
+      if (AFBEELDING[m.id]) {   // eigen afbeelding (bijv. de echte trouwfoto), op 1x met een lijstje
+        const s = getSprite(AFBEELDING[m.id]).data, aw = s.width, ah = s.height, ax = Math.round(W / 2 - aw / 2), ay = Math.round(cy - ah / 2);
+        blok(ax - 4, ay - 4, aw + 8, ah + 8, '#ffd23f'); blok(ax - 2, ay - 2, aw + 4, ah + 4, OUT); plaatje(AFBEELDING[m.id], 0, ax, ay);
+      } else {
+        blok(W / 2 - 34, cy - 34, 68, 68, '#2c3478'); blok(W / 2 - 30, cy - 30, 60, 60, '#3a4290');
+        grootIcoon(m.id, W / 2, cy + Math.round(Math.sin(m.t / 14) * 2), 3);
+      }
       tekstM(info.naam, W / 2, y + 104, '#ffffff', 2);
       afbreken(info.tekst, w - 32, 1).forEach((l, i) => tekstM(l, W / 2, y + 130 + i * 12, '#cfe6ff', 1));
       if (info.bruikbaar) tekstM('STAAT IN JE SNELBALK  -  E = GEBRUIK', W / 2, y + h - 30, '#ffd23f', 1);
       else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), W / 2, y + h - 30, '#ffd23f', 1);
       if (m.t > 25) tekstM('SPATIE = DOOR', W / 2, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
-      const x = 50, y = 34, w = 380, h = 204; paneel(x, y, w, h); tekstM('TAS', W / 2, y + 10, '#ffd23f', 2);
-      CFG.tas.forEach((id, i) => {
-        const sx = 70 + i * 70, sy = y + 36, n = S.tas[id] || 0, kies = i === m.keus;
-        blok(sx - 2, sy - 2, 64, 60, kies ? '#ffd23f' : OUT); blok(sx, sy, 60, 56, kies ? '#3a4290' : '#2c3478');
-        if (n > 0) { grootIcoon(id, sx + 30, sy + 22, 1.5); tekstM('X' + n, sx + 30, sy + 44, '#ffffff', 1); } else tekstM('?', sx + 30, sy + 20, '#5a62a8', 2);
+      /* raster: TAS_KOL vakjes per rij, maximaal 3 rijen in beeld (schuift mee bij meer voorwerpen) */
+      const lijst = TASLIJST(), rijen = Math.ceil(lijst.length / TAS_KOL), zicht = Math.min(3, rijen);
+      const eersteRij = Math.max(0, Math.min(rijen - zicht, Math.floor(m.keus / TAS_KOL) - 1));
+      const w = 380, h = 36 + zicht * 50 + 84, x = (W - w) / 2, y = Math.round((H - h) / 2);
+      paneel(x, y, w, h); tekstM('TAS', W / 2, y + 8, '#ffd23f', 2);
+      const kol = Math.min(TAS_KOL, lijst.length), x0 = Math.round(W / 2 - (kol * 54 - 6) / 2);
+      lijst.forEach((id, i) => {
+        const rij = Math.floor(i / TAS_KOL) - eersteRij; if (rij < 0 || rij >= zicht) return;
+        const sx = x0 + (i % TAS_KOL) * 54, sy = y + 32 + rij * 50, n = S.tas[id] || 0, kies = i === m.keus;
+        blok(sx - 2, sy - 2, 52, 48, kies ? '#ffd23f' : OUT); blok(sx, sy, 48, 44, kies ? '#3a4290' : '#2c3478');
+        if (n > 0) { grootIcoon(id, sx + 24, sy + 18, 1); tekstM('X' + n, sx + 24, sy + 34, '#ffffff', 1); } else tekstM('?', sx + 24, sy + 14, '#5a62a8', 2);
       });
-      const id = CFG.tas[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id];
-      tekstM(n > 0 ? info.naam : 'NOG NIET GEVONDEN', W / 2, y + 108, n > 0 ? '#ffffff' : '#8a92d8', 2);
-      if (n > 0) afbreken(info.tekst, w - 32, 1).forEach((l, i) => tekstM(l, W / 2, y + 130 + i * 11, '#cfe6ff', 1));
+      if (eersteRij > 0) tekstM('...', W / 2 + 120, y + 10, '#ffd23f', 1);                       // er zijn rijen boven
+      if (eersteRij + zicht < rijen) tekstM('...', W / 2 + 120, y + 32 + zicht * 50 - 8, '#ffd23f', 1);   // en eronder
+      const id = lijst[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id], ty = y + 36 + zicht * 50;
+      tekstM(n > 0 ? info.naam : 'NOG NIET GEVONDEN', W / 2, ty, n > 0 ? '#ffffff' : '#8a92d8', 2);
+      if (n > 0) afbreken(info.tekst, w - 32, 1).slice(0, 3).forEach((l, i) => tekstM(l, W / 2, ty + 22 + i * 11, '#cfe6ff', 1));
       tekstM(info.bruikbaar && n > 0 ? 'ENTER = GEBRUIK' : n > 0 ? 'ENTER = BEKIJK' : '', W / 2, y + h - 26, '#ffd23f', 1);
       tekstM('PIJLTJES = KIEZEN   I = SLUITEN', W / 2, y + h - 14, '#ffffff', 1);
     } else if (m.soort === 'menu') {
-      const x = 110, y = 40, w = 260, h = 190; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
+      const x = 100, y = 26, w = 280, h = 218; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
       MENU.forEach((r, i) => {
         const ry = y + 40 + i * 22, kies = i === m.keus;
         if (kies) blok(x + 10, ry - 4, w - 20, 17, '#3a4290');
@@ -546,8 +723,12 @@ function bouwSpel(level, geluidAanwezig) {
           const bx = x + 130, bw = 80; blok(bx, ry + 1, bw, 6, OUT); blok(bx + 1, ry + 2, Math.round((bw - 2) * VOL[r.vol] / 100), 4, '#5cbcff');
           tekst(VOL[r.vol] + '%', bx + bw + 6, ry, '#ffffff', 1);
         }
+        if (r.stuk) {
+          const naam = STUKKEN.length ? STUKKEN[VOL.stuk].naam : 'GEEN';
+          tekst((STUKKEN.length > 1 ? '< ' : '') + naam + (STUKKEN.length > 1 ? ' >' : ''), x + 130, ry, kies ? '#ffd23f' : '#cfe6ff', 1);
+        }
       });
-      tekstM('PIJLTJES = KIEZEN EN SCHUIVEN   ESC = VERDER', W / 2, y + h - 16, '#cfe6ff', 1);
+      tekstM('PIJLTJES = KIEZEN EN SCHUIVEN   ESC = VERDER', W / 2, y + h - 14, '#cfe6ff', 1);
     }
   }
   function tekenEinde() {
@@ -560,9 +741,10 @@ function bouwSpel(level, geluidAanwezig) {
   const MENU = [
     { naam: 'VERDER SPELEN', doe: () => { S.popup = null; } },
     { naam: 'MUZIEK', vol: 'muziek' },
+    { naam: 'MUZIEKSTUK', stuk: true },
     { naam: 'GELUID', vol: 'geluid' },
     { naam: 'STEM KOFFIE', vol: 'stem' },
-    { naam: 'VOLLEDIG SCHERM', doe: () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); else d.exitFullscreen(); } },
+    { naam: 'VOLLEDIG SCHERM', scherm: true, doe: () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); else d.exitFullscreen(); } },
     { naam: 'OPNIEUW BEGINNEN', doe: () => { stilStem(); go('spel'); } }
   ];
 
@@ -581,10 +763,14 @@ function bouwSpel(level, geluidAanwezig) {
     }
     if (m.soort === 'tas') {
       if (druk('tas') || druk('terug')) sluitPopup();
-      else if (druk('links')) { m.keus = (m.keus + CFG.tas.length - 1) % CFG.tas.length; speel('menu'); }
-      else if (druk('rechts')) { m.keus = (m.keus + 1) % CFG.tas.length; speel('menu'); }
+      else if (druk('links') || druk('rechts') || druk('omhoog') || druk('omlaag')) {
+        const n = TASLIJST().length, stap = druk('links') ? -1 : druk('rechts') ? 1 : druk('omhoog') ? -TAS_KOL : TAS_KOL;
+        const nieuw = m.keus + stap;
+        if (Math.abs(stap) === 1) m.keus = (nieuw + n) % n; else if (nieuw >= 0 && nieuw < n) m.keus = nieuw;
+        speel('menu');
+      }
       else if (druk('bevestig') || druk('gebruik')) {
-        const id = CFG.tas[m.keus], info = CFG.voorwerpen[id]; if (!(S.tas[id] > 0)) return;
+        const id = TASLIJST()[m.keus], info = CFG.voorwerpen[id]; if (!id || !(S.tas[id] > 0)) return;
         if (info.bruikbaar) { if (gebruik(id)) sluitPopup(); }
         else S.popup = { soort: 'vondst', id, t: 30, terug: m };
       }
@@ -600,6 +786,7 @@ function bouwSpel(level, geluidAanwezig) {
         bewaarVolume(); zetMuziekVolume();
         if (r.vol === 'geluid') speel('oppakken'); if (r.vol === 'stem') { stilStem(); stem = speel(CFG.koffieTeksten[2].geluid, 'stem'); }
       }
+      else if ((druk('links') || druk('rechts')) && r.stuk) { wisselMuziek(druk('links') ? -1 : 1); speel('menu'); }
       else if (druk('bevestig') && r.doe) { r.doe(); if (S.popup === m) S.popup = null; springDruk = false; }
     }
   }
@@ -616,7 +803,7 @@ function bouwSpel(level, geluidAanwezig) {
       if (druk('gebruik')) { if (!gebruik(S.balk[S.keus])) S.keusT = S.t; }
     }
     if (druk('opnieuw')) { stilStem(); go('spel'); }
-    if (druk('scherm')) MENU[4].doe();
+    if (druk('scherm')) MENU.find(r => r.scherm).doe();
   }
   window.addEventListener('keydown', e => { if (['Tab', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); });
 
