@@ -7,8 +7,29 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 ## Techniek
 - KAPLAY **v3001** (vastgezet in package.json, geen v4000), Vite, JavaScript (geen TypeScript).
 - Resolutie 480x270, alleen hele schaalfactoren, texFilter "nearest", camera op hele pixels.
-- Level uit Tiled (.tmj): lagen Grond (beeld), Botsing (massief), Objecten (start, einde, checkpoint, voorwerp, vijand).
+- Eigen fysica (geen body()): zie het commentaar boven stap() in src/main.js. Eén botsregel voor alle randen (EPS).
+- Camera volgt horizontaal en verticaal (dode zone), altijd op hele pixels.
 - Alle teksten, punten, geluidsnamen en instellingen staan in src/config.js. De gebruiker bewerkt dat bestand zelf.
+
+## Level (Tiled-formaat .tmj, maar GEBOUWD door een script)
+- Bron van level 1 is `tools/bouw_level1.mjs`; dat schrijft `public/assets/tiles/level1.tmj` en `tools/uitvoer/level1_overzicht.png`.
+  Wijzigingen aan het level altijd in het script doen en opnieuw bouwen; niet met de hand in het .tmj (wordt overschreven). Zie docs/level.md.
+- Het spel is een algemene afspeler van het .tmj, in de volgorde van de lagen:
+  - afbeeldingslagen = achtergronden (parallax x/y, herhalen x, offset, eigenschap `drift`); kaartkleur = lucht erboven;
+  - objectlaag met parallax (`Verte`) = verre objecten (windmolens, geanimeerde tegel);
+  - tegellagen `Achter`, `Grond`, `Voorgrond` (Voorgrond vóór de figuren), `Botsing` = alleen onzichtbare muren;
+  - objectlaag `Objecten`: start, einde, checkpoint, voorwerp, vijand (koffiemachine/meeuw), hint, duwblok, platform; objecten met plaatje zonder type = versiering (eigenschap `voor`).
+- Tegel-eigenschappen staan in de tileset: `massief` of `platform` (van onderen doorheen, OMLAAG+SPRING = eraf).
+- De capsule (einde) gaat pas open als alle herinneringen gevonden zijn (voorwerpen in `tas`, niet bruikbaar/powerup).
+
+## Assets en tools
+- `tiles/tegels.png`: ALLE tegels 16x16 (4 per rij). `sprites/objecten.png`: ALLE losse objecten, vakjes 96x96 (8 per rij), object midden-onder.
+- Welk nummer wat is staat in `tools/lijsten.mjs`. GOUDEN REGEL: alleen achteraan toevoegen, nooit verplaatsen (anders klopt het level niet).
+- Nieuwe beelden: tekening in `tools/teken_assets.mjs` (of `teken_figuren.mjs`), uitvoer naar `tools/uitvoer/`, gebruiker bekijkt, dan pas naar assets.
+  Het script neemt wat al in assets staat ongewijzigd over (ook handmatige Aseprite-aanpassingen).
+- Geluid dat we zelf maken: `tools/maak_chiptune.mjs`, `tools/maak_geluiden.mjs` (vooraf naar WAV, nooit synthese in het spel).
+- Foto's/tekeningen van de gebruiker omzetten: `tools/omzetten.mjs` (icoon, of `--foto` voor een grote afbeelding in de tas).
+- Bestaande bestanden in assets/ niet overschrijven of verwijderen zonder akkoord; nieuwe bestanden ernaast mag wel.
 
 ## Stijlregels (niet van afwijken)
 - Alle tekst via het bitmaplettertype assets/font/letters_5x7.png (cellen 6x11, wit, met rand). Nooit browserfonts in het spel.
@@ -18,7 +39,8 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 
 ## Spelgevoel (behouden)
 - Coyote time 6 frames, sprongbuffer 6 frames, variabele spronghoogte, vaste stap van 60 per seconde.
-- Opa en Oma wisselen met Q. Oma springt hoger. De ander volgt.
+- Opa en Oma wisselen met Q. Oma springt hoger, Opa kan duwen (kliko). De ander volgt (staat altijd ergens op, nooit in een muur).
+- Loopbeelden op afgelegde afstand (`figuren.stap` in config.js), niet op een vaste snelheid.
 - Snelbalk onderaan (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
 

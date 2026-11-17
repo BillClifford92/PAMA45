@@ -5,31 +5,19 @@
    ===================================================================== */
 export const SPEL = {
 
-  /* ---------- Level (Tiled-bestand) ---------- */
-  level: 'assets/tiles/level1_haven.tmj', // kade + havenhoofd + strandje (het oude level1.tmj kan weg als je tevreden bent)
-  tegelmap: 'assets/tiles/',              // map waarin het .tmj-bestand staat (tileset-afbeeldingen zijn relatief daaraan)
-  /* Hoe het level werkt (in Tiled):
-     - Tegellagen 'Achter', 'Grond', 'Voorgrond': worden getekend (Voorgrond vóór de figuren).
-     - Of een tegel massief is, staat in de tileset bij de tegel zelf: eigenschap 'massief' (dicht)
-       of 'platform' (van onderen doorheen springen, erop staan; OMLAAG + SPRING = eraf).
-     - Laag 'Botsing': alleen nog voor onzichtbare muren.
-     - Objecten: voorwerp, vijand, checkpoint, start, einde, hint, duwblok. Objecten met een plaatje
-       uit de tileset 'decor_objecten' zonder type zijn versiering (eigenschap 'voor' = vóór de figuren). */
+  /* ---------- Level ----------
+     Het level wordt GEBOUWD door tools/bouw_level1.mjs (zie docs/level.md); niet met de hand bewerken,
+     want bij de volgende keer bouwen wordt het overschreven. Vraag een wijziging, dan past Claude het script aan.
+     Het .tmj-bestand bevat alles van het level: tegels, objecten én de achtergronden (afbeeldingslagen). */
+  level: 'assets/tiles/level1.tmj',
+  tegelmap: 'assets/tiles/',              // map waarin het .tmj-bestand staat (afbeeldingen daarin zijn relatief daaraan)
 
-  /* ---------- Afbeeldingen ---------- */
+  /* ---------- Afbeeldingen (de rest staat in het levelbestand) ---------- */
   plaatjes: {
     figuren:       { pad: 'assets/sprites/characters.png', cellen: [4, 2] },   // kolommen x rijen
     voorwerpen:    { pad: 'assets/sprites/objects.png',    cellen: [5, 2] },
     koffiemachine: { pad: 'assets/sprites/koffiemachine.png', cellen: [3, 1] },
-    lucht:         { pad: 'assets/achtergrond/lucht.png' },
-    zee:           { pad: 'assets/achtergrond/zee.png' },
-    zee_glinster:  { pad: 'assets/achtergrond/zee_glinster.png' },
-    bomen_ver:     { pad: 'assets/achtergrond/bomen_ver.png' },
-    bomen_midden:  { pad: 'assets/achtergrond/bomen_midden.png' },
-    haven_midden:  { pad: 'assets/achtergrond/haven_midden.png' },   // middengrond na de bomen: dijk, masten, havenlicht
-    windmolen:     { pad: 'assets/achtergrond/windmolen.png', cellen: [8, 1] },
-    water:         { pad: 'assets/achtergrond/water.png',     cellen: [4, 1] },
-    decor:         { pad: 'assets/achtergrond/decor_kade.png' }    // huizen en lantaarns van de kade (zonder heg, palen en bordje)
+    water:         { pad: 'assets/achtergrond/water.png',     cellen: [4, 1] }  // golfjes op het waterniveau
   },
 
   /* Bitmaplettertype: cellen van 6x11 (letter 5x7 linksboven op rij 1, staartjes tot rij 9, 1 pixel tussenruimte).
@@ -40,11 +28,13 @@ export const SPEL = {
     tekens: ' !"%&\'()*+,-./0123456789:;<=>?ABCDEFGHIJKLMNOPQRSTUVWXYZ[]_abcdefghijklmnopqrstuvwxyz'
   },
 
-  /* Figuren: welk vakje in characters.png (telt vanaf 0, rij voor rij) */
+  /* Figuren: welk vakje in characters.png (telt vanaf 0, rij voor rij).
+     lopen: de loopbeelden na elkaar; vallen/duw zijn optioneel (anders springen/lopen).
+     duwen: true = kan een duwblok (de kliko) verschuiven. sprong: kracht (hoger = hoger springen). */
   figuren: {
-    // duwen: true = kan een duwblok (de kliko) verschuiven
-    Opa: { staan: 0, lopen1: 1, lopen2: 2, springen: 3, sprong: 6.2, duwen: true,  kan: 'OPA KAN DUWEN' },
-    Oma: { staan: 4, lopen1: 5, lopen2: 6, springen: 7, sprong: 7.3, duwen: false, kan: 'OMA SPRINGT HOGER' },
+    Opa: { staan: 0, lopen: [1, 2], springen: 3, sprong: 6.2, duwen: true,  kan: 'OPA KAN DUWEN' },
+    Oma: { staan: 4, lopen: [5, 6], springen: 7, sprong: 7.3, duwen: false, kan: 'OMA SPRINGT HOGER' },
+    stap: 16,                // elke zoveel pixels lopen het volgende loopbeeld (hoger = rustiger benen)
     // waar staat de linkerbovenhoek van het vakje (24x40) ten opzichte van de botsdoos (12x32)?
     verschuiving: [-6, -5]
   },
@@ -53,8 +43,8 @@ export const SPEL = {
      Zet je eigen opnames op deze plekken (mp3, wav of ogg; pas dan de extensie hier aan).
      Ontbreekt een bestand, dan speelt het spel gewoon verder zonder dat geluid. */
   geluid: {
-    muziek:   'assets/audio/bach_bwv577.mp3',      // bijv. Bach BWV 577 (8-bit)
-    muziek_chip: 'assets/audio/bach_bwv846_chip.wav', // Bach BWV 846 als chiptune (gemaakt met tools/maak_chiptune.mjs)
+    muziek_bwv_577:   'assets/audio/bach_bwv577.mp3',      // bijv. Bach BWV 577 (8-bit)
+    music_bwv_846: 'assets/audio/bach_bwv846_chip.wav', // Bach BWV 846 als chiptune (gemaakt met tools/maak_chiptune.mjs)
     sprong:   'assets/audio/sprong.wav',
     oppakken: 'assets/audio/oppakken.wav',
     powerup:  'assets/audio/powerup.wav',
@@ -77,8 +67,8 @@ export const SPEL = {
   /* Muziekstukken waaruit je kiest in het menu (Esc > MUZIEKSTUK).
      geluid = een naam uit het blok 'geluid' hierboven. Het eerste stuk speelt standaard. */
   muziekstukken: [
-    { naam: 'BACH BWV 577',      geluid: 'muziek' },
-    { naam: 'BACH BWV 846 CHIP', geluid: 'muziek_chip' }
+    { naam: 'BACH BWV 577',      geluid: 'muziek_bwv_577' },
+    { naam: 'BACH BWV 846', geluid: 'music_bwv_846' }
   ],
 
   /* ---------- Koffiemachine ---------- */
@@ -126,14 +116,27 @@ export const SPEL = {
     kliko:     'OPA KAN DE KLIKO DUWEN. ZET HEM TEGEN HET HAVENHOOFD ALS OPSTAPJE!',
     steiger:   'SPRING VAN ONDEREN OP DE STEIGER. OMLAAG + SPRINGEN = ER WEER AF.',
     te_zwaar:  'TE ZWAAR VOOR OMA! WISSEL MET Q: OPA KAN DUWEN.',
-    te_hoog:   'TE HOOG! WISSEL MET Q NAAR OMA, OF ZOEK EEN OPSTAPJE.'
+    te_hoog:   'TE HOOG! WISSEL MET Q NAAR OMA, OF ZOEK EEN OPSTAPJE.',
+    bootje:    'SPRING OP HET BOOTJE: HET VAART JE NAAR DE OVERKANT.',
+    hoog:      'HOOG DAAR... MET DE ZWEVENDE PLANKEN KOM JE BOVENIN.',
+    zoeken:    'ZOEK GOED: SOMMIGE HERINNERINGEN LIGGEN HOOG OF VERSTOPT.',
+    capsule_dicht: 'DE TIJDCAPSULE IS NOG DICHT: NOG {N} HERINNERING(EN) TE VINDEN!'
   },
 
   /* ---------- Duwblokken (alleen wie 'duwen: true' heeft, kan ze verschuiven) ----------
      In Tiled: een object (plaatje 'kliko') met Type 'duwblok' en als Naam een sleutel hieronder.
-     vakje/duwvakje = plaatje in decor_objecten.png (stil / tijdens duwen); breedte/hoogte = botsdoos. */
+     Het plaatje komt uit het object zelf; tijdens het duwen het vakje direct erna. breedte/hoogte = botsdoos. */
   duwblokken: {
-    kliko: { vakje: 1, duwvakje: 2, breedte: 22, hoogte: 30, snelheid: 1.1 }
+    kliko: { breedte: 22, hoogte: 30, snelheid: 1.1 }
+  },
+
+  /* ---------- Bewegende platforms ----------
+     In het level: object (plaatje 'bootje' of 'vlot') met Type 'platform', Naam = sleutel hieronder,
+     en eigenschappen dx, dy (afstand in pixels) en tijd (seconden voor één keer heen en terug).
+     breedte = waar je op kunt staan; boven = hoe hoog dat boven de onderkant van het plaatje ligt. */
+  platforms: {
+    bootje: { breedte: 40, boven: 13 },
+    vlot:   { breedte: 34, boven: 9 }
   },
 
   /* ---------- Knoppen ----------
