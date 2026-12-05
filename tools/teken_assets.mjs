@@ -251,12 +251,12 @@ function kliko(n, duw) {
 }
 kliko(1, false); kliko(2, true);
 /* 3: bankje (groen, zoals op de kade) */
-teken(3, R => {
-  R(-20, -14, 3, 15, '#8a8296'); R(17, -14, 3, 15, '#8a8296');
-  R(-21, -17, 43, 5, OUT); R(-20, -16, 41, 3, '#1f5a3f'); R(-20, -16, 41, 1, '#3f8a5f');
-  R(-21, -30, 43, 5, OUT); R(-20, -29, 41, 3, '#1f5a3f'); R(-20, -29, 41, 1, '#3f8a5f');
-  R(-21, -24, 43, 5, OUT); R(-20, -23, 41, 3, '#1f5a3f'); R(-20, -23, 41, 1, '#3f8a5f');
-  R(-18, -30, 3, 14, '#c8c8d0'); R(15, -30, 3, 14, '#c8c8d0');
+teken(3, R => {   // bankje: zithoogte tot de knie, rugleuning tot de heup van Opa/Oma (19 px hoog)
+  R(-14, -8, 2, 8, '#8a8296'); R(12, -8, 2, 8, '#8a8296');                                      // pootjes
+  R(-16, -11, 33, 4, OUT); R(-15, -10, 31, 2, '#1f5a3f'); R(-15, -10, 31, 1, '#3f8a5f');      // zitting
+  R(-16, -19, 33, 4, OUT); R(-15, -18, 31, 2, '#1f5a3f'); R(-15, -18, 31, 1, '#3f8a5f');      // rugleuning boven
+  R(-16, -15, 33, 4, OUT); R(-15, -14, 31, 2, '#1f5a3f'); R(-15, -14, 31, 1, '#3f8a5f');      // rugleuning onder
+  R(-13, -19, 2, 9, '#c8c8d0'); R(11, -19, 2, 9, '#c8c8d0');                                   // staanders
 });
 /* 4: blauw infobord met kaartje */
 teken(4, R => {
@@ -381,12 +381,15 @@ for (let j = 0; j < tegelBasis.h; j++) for (let i = 0; i < 64; i++) tegelsKlaar.
 schrijf(UIT + 'tegels.png', tegelsKlaar);
 console.log(`tegels.png: ${tegelBasis.h / T * 4} bestaande tegels overgenomen, ${TEGELS.length - tegelBasis.h / T * 4} nieuw (totaal ${TEGELS.length})`);
 
-// objecten: bestaande vakjes uit assets overnemen, de rest is hierboven getekend
+// objecten: bestaande vakjes uit assets overnemen, de rest is hierboven getekend.
+// OPNIEUW: vakjes die toch uit de tekening hierboven komen (eenmalig; na het overzetten naar assets weer leeg maken,
+// anders gaan handmatige aanpassingen in die vakjes verloren). 6 dec 2026: bankje (3) kleiner.
+const OPNIEUW = [3];
 const OBJ_ASSET = 'public/assets/sprites/objecten.png';
 let bestaand = 0;
 if (existsSync(OBJ_ASSET)) {
   const oud = lees(OBJ_ASSET); bestaand = Math.min(OBJECTEN.length, (oud.w / CW) * (oud.h / CH));
-  for (let n = 0; n < bestaand; n++) { const v = vak(n); blok(decor, v.x, v.y, CW, CH, [0, 0, 0, 0]); for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) decor.d.set(haal(oud, v.x + i, v.y + j), ((v.y + j) * decor.w + v.x + i) * 4); }
+  for (let n = 0; n < bestaand; n++) { if (OPNIEUW.includes(n)) continue; const v = vak(n); blok(decor, v.x, v.y, CW, CH, [0, 0, 0, 0]); for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) decor.d.set(haal(oud, v.x + i, v.y + j), ((v.y + j) * decor.w + v.x + i) * 4); }
 }
 schrijf(UIT + 'objecten.png', decor);
 console.log(`objecten.png: ${bestaand} bestaande objecten overgenomen, ${OBJECTEN.length - bestaand} nieuw (totaal ${OBJECTEN.length})`);
@@ -395,3 +398,287 @@ console.log(`objecten.png: ${bestaand} bestaande objecten overgenomen, ${OBJECTE
 schrijf(UIT + 'voorbeeld_tegels.png', vergroot(tegelsKlaar, 4));
 schrijf(UIT + 'voorbeeld_objecten.png', vergroot(decor, 2));
 console.log('Klaar: zie tools/uitvoer/');
+
+/* =====================================================================
+   5. VOORWERP-ICONEN: objects.png (vakjes 32x32, 5 per rij, zie 'vakje' in src/config.js)
+   Het bestaande blad uit assets wordt overgenomen; een icoon hieronder wordt alleen
+   in een LEEG vakje gezet (nooit over iets heen). Uitvoer: tools/uitvoer/objects.png.
+   Tekening als pixelkaart: één letter per pixel, '.' = doorzichtig.
+   De omlijning (#2b1e3c) komt er vanzelf omheen.
+   ===================================================================== */
+const ICOON_ASSET = 'public/assets/sprites/objects.png', IC = 32, IC_KOL = 5;
+const ICONEN = [
+  { vakje: 0, naam: 'floppy',
+    kleuren: { B: '#2a8ae0', L: '#5ab8f4', D: '#1a5ab0', G: '#dfe3ec', g: '#a8b0c0', K: '#164a94', k: '#4a8af0', W: '#f4f6fa', w: '#d0d6e2' },
+    kaart: [
+      'LLLLGGGGGGGGGGLL..',
+      'LBBBGGGGGGKkGGBBD.',
+      'LBBBGGGGGGKkGGBBBD',
+      'LBBBGGGGGGKkGGBBBD',
+      'LBBBgggggggggggBBD',
+      'LBBBBBBBBBBBBBBBBD',
+      'LBBBBBBBBBBBBBBBBD',
+      'LBBWWWWWWWWWWWWBBD',
+      'LBBWwwwwwwwwwwWBBD',
+      'LBBWWWWWWWWWWWWBBD',
+      'LBBWwwwwwwwwwwWBBD',
+      'LBBWWWWWWWWWWWWBBD',
+      'LKBWWWWWWWWWWWWBKD',
+      'DDDDDDDDDDDDDDDDDD'
+    ] },
+  { vakje: 1, naam: 'houten_speelbal',   // voorleesboek: rode H en S van de titel, figuren en leeuw eronder
+    kleuren: { r: '#8a1f2e', c: '#f4efe4', C: '#d8d0c0', n: '#7a7088', m: '#8a1f4a', p: '#e0483a', s: '#a8b8d0', w: '#ffffff',
+               k: '#f0b888', g: '#7a9a2a', G: '#2f9a3a', b: '#b0402a', y: '#e0a040', Y: '#a86a2a', R: '#c02020', K: '#2b1e3c' },
+    kaart: [
+      'rccccccccccccccccccC',
+      'rcnnnnnncccccccccccC',
+      'rcccccccccmcccmccccC',
+      'rcccccccccmcccmccccC',
+      'rcccpcppccmmmmmccccC',
+      'rcccppppccmcccmppppC',
+      'rcccccccccmcccmpcpcC',
+      'rccccccccccccccccccC',
+      'rccpppcccccccccccccC',
+      'rcpccccccccccccccccC',
+      'rccppccccccccccccccC',
+      'rccccpcpcppcppcppcpC',
+      'rcpppccppppppppppppC',
+      'rsssscccmmcmmmcmmccC',
+      'rssssccccmmmcmmmmmcC',
+      'rsssswwsssssGGGssssC',
+      'rssswwksssssGkkssssC',
+      'rsswwggsssssbbbbkksC',
+      'rswgggggssssbbbbsssC',
+      'rsggggggssssbbbbbssC',
+      'rsgggkgggssbbyyyyssC',
+      'rggggggggsbbyYYYYysC',
+      'rgggggggggsbyYKYKYyC',
+      'rggggggggggsyYYRYYyC'
+    ] },
+  { vakje: 2, naam: 'hara',   // fles Hans Raab / Ha-Ra (de tekst staat leesbaar op de grote afbeelding)
+    kleuren: { N: '#1c2a52', n: '#3a4e80', D: '#121a36', W: '#ffffff', w: '#9aa6c4', B: '#1d3a68' },
+    kaart: [
+      '.....BB.....',
+      '....BBBB....',
+      '....BBBB....',
+      '...WWWWWW...',
+      '...wWWWWw...',
+      '...nNNNND...',
+      '..nNNNNNND..',
+      '.nNNNNNNNND.',
+      'nNNNNNNNNNND',
+      'nNWNWWNNNWND',
+      'nNWNWNWWNWWD',
+      'nNWNWWWNWWWD',
+      'nNWNWNWWNWWD',
+      'nNNNWWWWWWND',
+      'nNNwwwwwwwND',
+      'nNNNNNNNNNND',
+      'nNNNNWNNNNND',
+      'nNNNWWWNNNND',
+      'nNNWWNWWNNND',
+      'nNNWNWNWNNND',
+      'nNNWWWWWNNND',
+      'nNNNWWWNNNND',
+      'nNNNNNNNNNND',
+      'nNwNwNwNwNND',
+      'nNNNNNNNNNND',
+      'nNWWWWWWWNND',
+      'nNNNNNNNNNND',
+      '.nNNNNNNNND.'
+    ] },
+  { vakje: 3, naam: 'rc_sproul',   // boek RC Sproul: lichtgrijs papier, zwarte naam, grote grijze woorden, groen ROMANS
+    kleuren: { r: '#9a9a94', c: '#ebebe6', C: '#d8d0bc', k: '#1e1e22', g: '#b4b4ac', G: '#5a8a2a', n: '#7a7a7e', w: '#ffffff' },
+    kaart: [
+      'rccccccccccccccccccC',
+      'rkkkckkcckkkkkkkkkcC',
+      'rkckckcckckckkckkkcC',
+      'rccccccccccccccccccC',
+      'rcgcgcgcgcgcgcgcgccC',
+      'rccccccccccccccccccC',
+      'rggcgcgcgcggcgccgccC',
+      'rcgcgggcgcgcgccgcccC',
+      'rggcgcgcgcgcggcggccC',
+      'rccccccccccccccccccC',
+      'rgccgcgcgcggcgggcgcC',
+      'rgccgcgcgcgccgcccgcC',
+      'rggcgccgccggcgccgccC',
+      'rccccccccccccccccccC',
+      'rgggcggcgcgggcgcgccC',
+      'rgccgcgcgccgccgggccC',
+      'rgccgcgcgccgccgcgccC',
+      'rccccccccccccccccccC',
+      'rGGcGGcGcGcGGcGcGGcC',
+      'rGcGGcGcGGcGcGGcGccC',
+      'rccccccccccccccccccC',
+      'rccccccccccccccccccC',
+      'rkkkcccccccccccccccC',
+      'rkwkcncnncnnncnncncC',
+      'rkkkcccccccccccccccC',
+      'rccccccccccccccccccC'
+    ] },
+  { vakje: 10, naam: 'molentje',   // mama's hakmolen: blauwe bak, lichtblauw deksel, witte slinger met blauwe knop
+    kleuren: { K: '#1a5ab0', k: '#5a9ef0', W: '#ffffff', w: '#c4ccd8', L: '#94b6e2', M: '#6e98d0', N: '#4a78b8', B: '#2a7ad8', b: '#5a9ef0', D: '#1a5ab0', d: '#123f80' },
+    kaart: [
+      '...............kKKK...',
+      '...............KKKK...',
+      '................WW....',
+      '...........WWWWWWw....',
+      '..........WWWWWWw.....',
+      '..........WWw.........',
+      '..........WWw.........',
+      '.........NMMN.........',
+      '......LLLLLMMMMN......',
+      '....LLLLMMMMMMMMNN....',
+      '...LLMMMMMMMMMMMMMN...',
+      '..LMMMMMMMMMMMMMMMMN..',
+      '..NNNNNNNNNNNNNNNNNN..',
+      '..bBBBBBBBBBBBBBBBBD..',
+      '...bbBBBBBBBBBBBBBD...',
+      '...bbBBBBBBBBBBBBDD...',
+      '....bBBBBBBBBBBBBD....',
+      '....bBBBBBBBBBBBDD....',
+      '.....DDDDDDDDDDDD.....'
+    ] },
+  { vakje: 12, naam: 'pillen_vitamines',   // strip met rode pillen, doosje ervoor
+    kleuren: { Y: '#ffd84a', y: '#fff27a', O: '#e89020', R: '#d82820', r: '#a81818', W: '#ffffff', w: '#ece8e4', b: '#203a8a', S: '#c4c8d0', s: '#9298a4', P: '#b01828', p: '#e86070' },
+    kaart: [
+      'SSSSSSSSSSs.............',
+      'SpPSpPSpPSs.............',
+      'SPPSPPSPPSs.............',
+      'SSSSSSSSSSs.............',
+      'SpPSpPSpPSs.............',
+      'SPPSPPSPPSs.............',
+      'SSSSSSSSSSs.............',
+      'SpPSpPSpPSs.............',
+      'SPPSPPSPPSs.............',
+      'SSSSSSSSSSs.............',
+      'SpPSpwwwwwwwwwwwwwwwwwww',
+      'SPPSPYyYYRRRRRRRRRRRRRRr',
+      'SSSSSYYYRRRRRWWWWWWWWWWr',
+      'SpPSpYYYRRRRWRRRRRRRWWWr',
+      'SPPSPYYYRRRRWRWRWRWRWWWr',
+      'SSSSSYYYRRRRRRRRRRRRRRRr',
+      'SpPSpYYYRRRWWRWWWRWWWRRr',
+      'SPPSPWWYYRRRRRRRRRRRRRRr',
+      'SSSSSbbYYYbbbbbbbbYYYYYO',
+      'SpPSpWWYYYYYYYYYYYYYYYYO',
+      'sssssOOOOOOOOOOOOOOOOOOO'
+    ] },
+  { vakje: 11, naam: 'sinaasappelsap',   // glas sinaasappelsap met een halve sinaasappel en blaadje
+    kleuren: { G: '#e8f4fa', g: '#98b0c4', J: '#ffc53a', j: '#ffe28a', d: '#e8961a', O: '#f08a1a', o: '#ffb040', I: '#ffd070', w: '#fff0c8', L: '#3a8a2a', l: '#6ab040' },
+    kaart: [
+      '..gGGGGGGGGg........',
+      '..gGjjjjjjGg........',
+      '..gjJJJJJJJg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJJdg........',
+      '..gjJJJJJOOOOO......',
+      '..gjJJJJOoIIIIOO....',
+      '..gjJJJOoIIwIIIIO...',
+      '..gjJJJOIIIwIIIIIO..',
+      '..gjJJOoIwwwwwIIIO..',
+      '..gjJJOIIIIwIIIIIO..',
+      'lL.gjJOIIIIwIIIIIO..',
+      'LLlgGGOoIIIIIIIIOO..',
+      '.LLLgGGOOIIIIIOOO...',
+      '..LLLggGOOOOOOOO....'
+    ] },
+  { vakje: 13, naam: 'bessola',   // pak Bessola schuin van voren: zijkant links donkerder, witte vouw, paars logo, bessen
+    kleuren: { T: '#f4ecf4', t: '#cdb0d0', F: '#fbf6fa', f: '#f0e0ee', S: '#cdb0d0', s: '#b496bc', w: '#ffffff', P: '#a0287a', W: '#fbf6fa',
+               g: '#5a9a3a', G: '#5a9a3a', B: '#8e3a8a', R: '#d02838', b: '#4a6ab0', Y: '#e86a3a' },
+    kaart: [
+      '.....TTTTTTTTTTT.',
+      '.....tttttttttttt',
+      '...ssFFFFFFFFFFFF',
+      '..sSSFFFFFFFFFFFF',
+      '.sSSSFFFFFFFFFFFF',
+      'sSSSSwFFFFFFFFFFF',
+      'sSSSSwFFgggggFFFF',
+      'sSSSSwPPPPPPPPPPF',
+      'sSSSSwPWPPWPPWPPF',
+      'sSSSSwFFFFFGGFFFF',
+      'sSSSSwBBBBBBBBBBF',
+      'sSSSSwFFFFFFFFFFF',
+      'sSSSSwFFFRRFFFFFF',
+      'sSSSSwFFRRRRYFFFF',
+      'sSSSSwFFRbRRRRFFF',
+      'sSSSSwFFFRRbRRFFF',
+      'sSSSSwFFFRRRRbFFF',
+      'sSSSSwFFFFRRRFFFF',
+      'sSSSSwffFFFFFFFff',
+      'sSSSSwfffffffffff',
+      'sSSSSwffPPPPPPfff',
+      'sSSSSwfffffffffff',
+      'ssssssfffffffffff'
+    ] },
+  { vakje: 14, naam: 'makita',   // accuboormachine: boorkop links, turquoise en zwart, accu onderaan
+    kleuren: { k: '#2e2a36', K: '#1e1b26', h: '#6a6478', T: '#1ba6bb', t: '#0f7a8a', M: '#c8ced8', m: '#8c95a3', W: '#ffffff' },
+    kaart: [
+      '..........kkkkkkkkkk.',
+      '.......hhkkTTTTTTTTkk',
+      '..mmMMkkkkTWWWWWTTTk.',
+      '.MMMMMkkkkTTTTTTTTTk.',
+      '..mmMMkkkkTTTTTTTTTk.',
+      '.......kkktTTTTTTTkk.',
+      '..........kkkTTTkkk..',
+      '..........kkkkTTk....',
+      '...........kkkTTk....',
+      '...........kkkkTk....',
+      '...........kkkkTk....',
+      '............kkkTk....',
+      '............kkkTk....',
+      '...........kkkkTTk...',
+      '........kkkTTTTTTTkk.',
+      '........ttTTTTTTTTMt.',
+      '........KkkkkkkkkkMk.',
+      '........KWWkkkkkkkMk.',
+      '........KkkkkkkkkkMk.',
+      '........KKKKKKKKKKKK.'
+    ] },
+  { vakje: 9, naam: 'heggenzaag',   // elektrische heggenzaag (zoals de Makita), zaagkant naar rechts
+    kleuren: { k: '#3a3546', h: '#6a6478', t: '#0f7a8a', T: '#1ba6bb', L: '#6fd6e2', W: '#ffffff',
+               o: OUT, V: '#a9b8cc', v: '#5f6f88', s: '#dfe4ea', g: '#8c95a3', b: '#6a7280' },
+    kaart: [
+      '.hhhhh...hhhh.................',
+      'kkkkkkk.kkkkkk................',
+      'ToooTLLLkLLLkk................',
+      'ToooTTWWkTTTkk................',
+      'ToooTTTTkTTTkk..s..s..s..s..s.',
+      'tTTTTTTTkVVVkkssbssssbssssbssk',
+      '.tttttt.kvvvkkVggggggggggggggk',
+      '.......vvvvvvvvv.g..g..g..g...',
+      '........vvvvvvv...............'
+    ] }
+];
+// bestaand blad overnemen; is er een vakje voorbij de onderste rij, dan komt er een rij bij (config.js: 'cellen' aanpassen)
+const icoonBasis = existsSync(ICOON_ASSET) ? lees(ICOON_ASSET) : nieuw(IC * IC_KOL, IC * 2);
+const icoonRijen = Math.max(icoonBasis.h / IC, ...ICONEN.map(ic => Math.floor(ic.vakje / IC_KOL) + 1));
+const iconen = nieuw(IC * IC_KOL, IC * icoonRijen); plak(iconen, icoonBasis, 0, 0);
+// vakjes van weggehaalde voorwerpen leegmaken (foto, ringen, koffie, schelp: 5 dec 2026)
+// LET OP: na het overzetten naar assets deze lijst weer leeg maken, anders worden ook
+// handmatige aanpassingen in die vakjes steeds weggehaald.
+const WEG = [];   // bijv. [0, 1]
+for (const n of WEG) blok(iconen, (n % IC_KOL) * IC, Math.floor(n / IC_KOL) * IC, IC, IC, [0, 0, 0, 0]);
+for (const ic of ICONEN) {
+  const kw = ic.kaart[0].length, kh = ic.kaart.length;
+  const ox = (ic.vakje % IC_KOL) * IC + Math.floor((IC - kw) / 2), oy = Math.floor(ic.vakje / IC_KOL) * IC + Math.floor((IC - kh) / 2);
+  if (oy + kh + 1 > iconen.h) { console.log(`objects.png: vakje ${ic.vakje} (${ic.naam}) valt buiten het blad, overgeslagen`); continue; }
+  let leeg = true;
+  for (let y = 0; y < IC; y++) for (let x = 0; x < IC; x++) if (haal(iconen, (ic.vakje % IC_KOL) * IC + x, Math.floor(ic.vakje / IC_KOL) * IC + y)[3] > 0) leeg = false;
+  if (!leeg) { console.log(`objects.png: vakje ${ic.vakje} is al gevuld, ${ic.naam} overgeslagen`); continue; }
+  const vol = (x, y) => y >= 0 && y < kh && x >= 0 && x < kw && ic.kaart[y][x] !== '.';
+  for (let y = -1; y <= kh; y++) for (let x = -1; x <= kw; x++) {
+    if (vol(x, y)) zet(iconen, ox + x, oy + y, ic.kleuren[ic.kaart[y][x]]);
+    else if (vol(x - 1, y) || vol(x + 1, y) || vol(x, y - 1) || vol(x, y + 1)) zet(iconen, ox + x, oy + y, OUT);
+  }
+  console.log(`objects.png: ${ic.naam} getekend in vakje ${ic.vakje}`);
+}
+schrijf(UIT + 'objects.png', iconen);
+schrijf(UIT + 'voorbeeld_iconen.png', vergroot(iconen, 6));

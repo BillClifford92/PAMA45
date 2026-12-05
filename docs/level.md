@@ -13,7 +13,7 @@ Claude past het juiste stukje van het script aan, bouwt het level opnieuw (`node
 
 ## Het hele level bekijken
 Na elke keer bouwen staat het hele level als één plaatje in `tools/uitvoer/level1_overzicht.png`
-(4480 x 544 pixels, op ware grootte). Daarop zie je alle tegels, objecten en voorwerpen;
+(7040 x 544 pixels, op ware grootte). Daarop zie je alle tegels, objecten en voorwerpen;
 de rode lijntjes zijn de routes van de bewegende platforms. Je kunt er dus naar wijzen: "daar, boven de kisten".
 
 ## Hoe het level is opgebouwd
@@ -21,9 +21,10 @@ de rode lijntjes zijn de routes van de bewegende platforms. Je kunt er dus naar 
 |---|---|---|
 | Kade | 0 - 95 | huizen, sloot met steiger, heg, schuurtje met planken naar boven, vlot, koffiemachine, kliko |
 | Haven | 96 - 170 | havenhoofd (kliko-puzzel), havenlicht met zwevende blokken, bootje, vlot omhoog, kistentrap |
-| Strand | 171 - 279 | duinen, steiger over het water, zwevende planken omhoog, meeuw, tijdcapsule |
+| Strand | 171 - 296 | duinen, steiger over het water, zwevende planken omhoog, meeuw |
+| Luchtpad en dorp | 297 - 439 | boog van planken hoog over het water (Rivella bovenin), huizen met balken in de lucht, de te hoge heg (snoeien met de heggenzaag), sloot met vlot, tijdcapsule |
 
-Er liggen 8 herinneringen (2x foto, ringen, koffie en schelp). De tijdcapsule gaat pas open als je ze allemaal hebt.
+Er liggen 10 herinneringen, elk één keer: floppy (schuurdak), De Houten Speelbal (hoge planken), molentje (achter de struik), heggenzaag (havenhoofd), Ha-Ra (bovenin bij het havenlicht), RC Sproul (hoge steiger), Pillen & Vitamines (plank boven de kisten), sinaasappelsap (duin), Makita en Bessola (zwevende planken bij het strand). Daarnaast 3x Rivella (bruikbaar). De heggenzaag is ook gereedschap: daarmee snoei je de te hoge heg in het dorp. Harten liggen er niet meer. De tijdcapsule gaat pas open als je alle herinneringen hebt.
 
 ## Optioneel: kijken in Tiled
 Wil je het level in een editor bekijken (lagen aan/uit, objecten aanklikken)? Installeer **Tiled** (mapeditor.org)

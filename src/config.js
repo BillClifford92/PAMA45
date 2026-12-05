@@ -15,7 +15,7 @@ export const SPEL = {
   /* ---------- Afbeeldingen (de rest staat in het levelbestand) ---------- */
   plaatjes: {
     figuren:       { pad: 'assets/sprites/characters.png', cellen: [4, 2] },   // kolommen x rijen
-    voorwerpen:    { pad: 'assets/sprites/objects.png',    cellen: [5, 2] },
+    voorwerpen:    { pad: 'assets/sprites/objects.png',    cellen: [5, 3] },
     koffiemachine: { pad: 'assets/sprites/koffiemachine.png', cellen: [3, 1] },
     water:         { pad: 'assets/achtergrond/water.png',     cellen: [4, 1] }  // golfjes op het waterniveau
   },
@@ -83,21 +83,32 @@ export const SPEL = {
   /* ---------- Voorwerpen ----------
      vakje = positie in objects.png. Teksten zijn nog voorbeeldtekst: vul eigen herinneringen in. */
   voorwerpen: {
-    foto:    { vakje: 0, punten: 50,  naam: 'DE TROUWFOTO',            tekst: 'Voorbeeldtekst: hier komt een herinnering aan de trouwdag. Vervang deze tekst door jullie eigen verhaal.' },
-    ringen:  { vakje: 1, punten: 100, naam: 'DE TROUWRINGEN',          tekst: 'Voorbeeldtekst: 45 jaar geleden gingen deze ringen om. Hier komt een persoonlijke anekdote.' },
-    koffie:  { vakje: 2, punten: 20,  naam: 'EEN BAKKIE KOFFIE',       tekst: 'Voorbeeldtekst: geen dag zonder koffie! (De koffiemachine is het daar niet altijd mee eens...)' },
-    schelp:  { vakje: 3, punten: 10,  naam: 'SCHELP VAN HET STRANDJE', tekst: 'Voorbeeldtekst: een herinnering aan wandelingen langs het Haringvliet bij het havenhoofd.' },
-    rivella: { vakje: 4, punten: 50,  naam: 'RIVELLA',                 tekst: 'Een flinke slok energie: 15 seconden sneller lopen en hoger springen. Kies hem in de snelbalk en druk op E.', bruikbaar: 'snelheid' },
-    hart:    { vakje: 5, punten: 0,   naam: 'EXTRA HART',              tekst: 'Een hartje erbij!', powerup: true }
+    floppy:     { vakje: 0, punten: 30, naam: 'DE FLOPPY',          afbeelding: 'assets/herinneringen/floppy.png',          tekst: 'Voorbeeldtekst: hier komt een herinnering bij de floppy. Vervang deze tekst door jullie eigen verhaal.' },
+    houten_speelbal: { vakje: 1, punten: 50, naam: 'DE HOUTEN SPEELBAL', afbeelding: 'assets/herinneringen/houten_speelbal.png', tekst: 'Voorbeeldtekst: het voorleesboek van Henk Koesveld, avonturen in de middeleeuwen. Vervang deze tekst door jullie eigen verhaal.' },
+    hara:       { vakje: 2, punten: 30, naam: 'HA-RA',              afbeelding: 'assets/herinneringen/hara.png',            tekst: 'Voorbeeldtekst: Hans Raab, het schoonmaakmiddel van Ha-Ra. Vervang deze tekst door jullie eigen verhaal.' },
+    rc_sproul:  { vakje: 3, punten: 30, naam: 'RC SPROUL',          afbeelding: 'assets/herinneringen/rc_sproul.png',       tekst: 'Voorbeeldtekst: The Righteous Shall Live by Faith (Romans) van RC Sproul. Vervang deze tekst door jullie eigen verhaal.' },
+    molentje:   { vakje: 10, punten: 30, naam: 'HET MOLENTJE',      afbeelding: 'assets/herinneringen/molentje.png',        tekst: "Voorbeeldtekst: mama's hakmolen voor in de keuken. Vervang deze tekst door jullie eigen verhaal." },
+    pillen_vitamines: { vakje: 12, punten: 20, naam: 'PILLEN & VITAMINES', afbeelding: 'assets/herinneringen/pillen_vitamines.png', tekst: 'Voorbeeldtekst: de hoesttabletten en de vitaminepillen. Vervang deze tekst door jullie eigen verhaal.' },
+    sinaasappelsap: { vakje: 11, punten: 20, naam: 'SINAASAPPELSAP', afbeelding: 'assets/herinneringen/sinaasappelsap.png', tekst: 'Voorbeeldtekst: een glas vers sinaasappelsap. Vervang deze tekst door jullie eigen verhaal.' },
+    bessola:    { vakje: 13, punten: 20, naam: 'BESSOLA',           afbeelding: 'assets/herinneringen/bessola.png',         tekst: 'Voorbeeldtekst: een pak Bessola krentjebrij, fris en fruitig. Vervang deze tekst door jullie eigen verhaal.' },
+    heggenzaag: { vakje: 9, punten: 30, naam: 'DE HEGGENZAAG',      afbeelding: 'assets/herinneringen/heggenzaag.png',      tekst: 'Voorbeeldtekst: hier komt een herinnering aan het snoeien van de heg. Staat er een te hoge heg in de weg? Kies de heggenzaag in de snelbalk en druk op E.',
+                  bruikbaar: 'snoeien', herinnering: true, blijft: true },
+    makita:     { vakje: 14, punten: 30, naam: 'DE MAKITA',         afbeelding: 'assets/herinneringen/makita.png',          tekst: 'Voorbeeldtekst: de accuboormachine van Makita. Vervang deze tekst door jullie eigen verhaal.' },
+    rivella: { vakje: 4, punten: 50,  naam: 'RIVELLA', afbeelding: 'assets/herinneringen/rivella.png', tekst: 'Een flinke slok energie: 15 seconden sneller lopen en hoger springen. Kies hem in de snelbalk en druk op E.', bruikbaar: 'snelheid' },
   },
-  /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella) of 'leven' (+1 hart).
+  /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella), 'leven' (+1 hart)
+       of 'snoeien' (een te hoge heg lager maken; in het level een object 'snoeiheg').
+     herinnering: true = telt toch als herinnering voor de tijdcapsule, ook al is hij bruikbaar (heggenzaag).
+     blijft: true = raakt niet op bij gebruik (gereedschap).
      powerup: true = werkt direct bij oppakken (komt niet in tas of snelbalk).
-     afbeelding (optioneel): een grotere PNG (max. ca. 120x72) die in de tas wordt getoond, bijv.
+     afbeelding (optioneel): een grotere PNG die in de tas wordt getoond (ENTER = BEKIJK), bijv. max. 300x80 (boven de tekst)
+       of max. 110x180 (hoger dan 84: links naast de tekst). Maken: tools/teken_herinneringen.mjs of tools/omzetten.mjs. Bijv.
        afbeelding: 'assets/herinneringen/trouwfoto.png'   (maken van een foto: zie tools/omzetten.mjs)
      NIEUW VOORWERP: icoon in een vrij vakje van objects.png, een regel hierboven, eventueel in 'tas',
      en in Tiled een object met Type 'voorwerp' en als Naam de sleutel (bijv. 'foto').
      WEGHALEN: haal de regel hierboven en uit 'tas' weg; objecten in Tiled zonder regel worden overgeslagen. */
-  tas: ['foto', 'ringen', 'koffie', 'schelp', 'rivella'],     // volgorde van de vakjes in de tas (zoveel als je wilt)
+  tas: ['floppy', 'houten_speelbal', 'hara', 'rc_sproul', 'molentje', 'pillen_vitamines',
+        'sinaasappelsap', 'bessola', 'heggenzaag', 'makita', 'rivella'],     // volgorde van de vakjes in de tas (zoveel als je wilt)
   snelbalkVakjes: 5,                                          // aantal vakjes onderaan het scherm
 
   /* Sneltoetsen-uitleg bij de start (maximaal ca. 75 tekens per regel) */
@@ -106,6 +117,10 @@ export const SPEL = {
     'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = TAS   ESC = MENU'
   ],
   hartVol: 5, hartLeeg: 6, meeuw: [7, 8],                     // vakjes in objects.png
+  /* Levens: zoveel harten heb je. Raak je er een kwijt (vijand of water), dan gaat er één af;
+     in het water ga je ook terug naar de laatste vlag. Op = terug naar de laatste vlag met weer alle harten.
+     Harten verzamelen kan niet. */
+  levens: 3,
 
   /* ---------- Hints ----------
      Teksten van de hint-paaltjes. In Tiled: een object (plaatje 'hintpaal') met Type 'hint'
@@ -120,7 +135,8 @@ export const SPEL = {
     bootje:    'SPRING OP HET BOOTJE: HET VAART JE NAAR DE OVERKANT.',
     hoog:      'HOOG DAAR... MET DE ZWEVENDE PLANKEN KOM JE BOVENIN.',
     zoeken:    'ZOEK GOED: SOMMIGE HERINNERINGEN LIGGEN HOOG OF VERSTOPT.',
-    capsule_dicht: 'DE TIJDCAPSULE IS NOG DICHT: NOG {N} HERINNERING(EN) TE VINDEN!'
+    capsule_dicht: 'DE TIJDCAPSULE IS NOG DICHT: NOG {N} HERINNERING(EN) TE VINDEN!',
+    snoeien_hier: 'GA VLAK BIJ EEN TE HOGE HEG STAAN OM TE SNOEIEN.'
   },
 
   /* ---------- Duwblokken (alleen wie 'duwen: true' heeft, kan ze verschuiven) ----------

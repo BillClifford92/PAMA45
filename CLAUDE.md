@@ -1,7 +1,7 @@
 # Opa & Oma – De Tijdcapsule
 
 2D pixel-platformgame voor het 45-jarig huwelijksfeest van "Opa" en "Oma" (12 december).
-Level 1: thuis in Middelharnis, langs de huizen naar het strandje bij het havenhoofd.
+Level 1: thuis in Middelharnis, langs de huizen en het havenhoofd naar het strandje, over een luchtpad en terug door het dorp.
 Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huissleutel).
 
 ## Techniek
@@ -19,17 +19,22 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
   - afbeeldingslagen = achtergronden (parallax x/y, herhalen x, offset, eigenschap `drift`); kaartkleur = lucht erboven;
   - objectlaag met parallax (`Verte`) = verre objecten (windmolens, geanimeerde tegel);
   - tegellagen `Achter`, `Grond`, `Voorgrond` (Voorgrond vóór de figuren), `Botsing` = alleen onzichtbare muren;
-  - objectlaag `Objecten`: start, einde, checkpoint, voorwerp, vijand (koffiemachine/meeuw), hint, duwblok, platform; objecten met plaatje zonder type = versiering (eigenschap `voor`).
+  - objectlaag `Objecten`: start, einde, checkpoint, voorwerp, vijand (koffiemachine/meeuw, elk max. 1), hint, duwblok, platform,
+    snoeiheg (rechthoek om een te hoge heg, eigenschap `laag`); objecten met plaatje zonder type = versiering (eigenschap `voor`).
 - Tegel-eigenschappen staan in de tileset: `massief` of `platform` (van onderen doorheen, OMLAAG+SPRING = eraf).
-- De capsule (einde) gaat pas open als alle herinneringen gevonden zijn (voorwerpen in `tas`, niet bruikbaar/powerup).
+- De capsule (einde) gaat pas open als alle herinneringen gevonden zijn (voorwerpen in `tas`, geen powerup, niet bruikbaar tenzij `herinnering: true`).
 
 ## Assets en tools
 - `tiles/tegels.png`: ALLE tegels 16x16 (4 per rij). `sprites/objecten.png`: ALLE losse objecten, vakjes 96x96 (8 per rij), object midden-onder.
 - Welk nummer wat is staat in `tools/lijsten.mjs`. GOUDEN REGEL: alleen achteraan toevoegen, nooit verplaatsen (anders klopt het level niet).
 - Nieuwe beelden: tekening in `tools/teken_assets.mjs` (of `teken_figuren.mjs`), uitvoer naar `tools/uitvoer/`, gebruiker bekijkt, dan pas naar assets.
   Het script neemt wat al in assets staat ongewijzigd over (ook handmatige Aseprite-aanpassingen).
-- Geluid dat we zelf maken: `tools/maak_chiptune.mjs`, `tools/maak_geluiden.mjs` (vooraf naar WAV, nooit synthese in het spel).
+- Geluid dat we zelf maken: `tools/maak_chiptune.mjs`, `tools/maak_geluiden.mjs` (vooraf naar WAV, nooit synthese in het spel; bestaande WAV's worden overgeslagen).
 - Foto's/tekeningen van de gebruiker omzetten: `tools/omzetten.mjs` (icoon, of `--foto` voor een grote afbeelding in de tas).
+- Voorwerpen: icoon in `sprites/objects.png` (vakjes 32x32, 5 per rij, nu 3 rijen = `cellen: [5, 3]` in config.js; vakje = nummer in config),
+  getekend als pixelkaart in `tools/teken_assets.mjs` deel 5. Grote tas-afbeelding in `assets/herinneringen/<sleutel>.png`,
+  gemaakt met `tools/teken_herinneringen_v2.mjs` (hulpjes in `tools/teken_hulp.mjs`; `teken_herinneringen.mjs` = oudere voorstellen).
+  Bronfoto's van de gebruiker: `tools/Object_input_afbeeldingen/<Naam>.png` (oudere in `bronnen/`).
 - Bestaande bestanden in assets/ niet overschrijven of verwijderen zonder akkoord; nieuwe bestanden ernaast mag wel.
 
 ## Stijlregels (niet van afwijken)
@@ -42,8 +47,20 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Coyote time 6 frames, sprongbuffer 6 frames, variabele spronghoogte, vaste stap van 60 per seconde.
 - Opa en Oma wisselen met Q. Oma springt hoger, Opa kan duwen (kliko). De ander volgt (staat altijd ergens op, nooit in een muur).
 - Loopbeelden op afgelegde afstand (`figuren.stap` in config.js), niet op een vaste snelheid.
-- Snelbalk onderaan (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
+- Snelbalk bovenaan in het midden, tussen harten en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
+
+## Spellogica
+- **Levens:** `levens: 3` in config.js (zoveel harten in de HUD). Harten verzamelen kan NIET (geen hart-voorwerpen).
+  - Vijand (koffiemachine, meeuw): 1 hart eraf en terugstoten; was het je laatste, dan terug naar de laatste vlag met weer alle harten.
+  - Water: altijd terug naar de laatste vlag en 1 hart eraf; bij 0 krijg je er weer 3 (niet altijd terug naar 3).
+- **Voorwerpen** (config.js `voorwerpen`): herinnering (in `tas`, telt voor de capsule), `bruikbaar` (komt in de snelbalk, E = gebruiken),
+  `powerup` (werkt direct). Extra vlaggen: `herinnering: true` (bruikbaar én herinnering), `blijft: true` (raakt niet op).
+  Effecten in main.js (`EFFECTEN`): `snelheid` (Rivella: 15 s sneller en hoger), `leven`, `snoeien`.
+- **Heggenzaag:** herinnering én gereedschap. Bij een te hoge heg (object `snoeiheg`) E drukken: de heg wordt `laag` (2) tegels hoog,
+  zodat Opa en Oma erover kunnen. Bij de heg bewust GEEN hint (ook niet de te_hoog-melding); alleen `snoeien_hier` als je E drukt waar geen heg is. Geluid `snoeien.wav`.
+- **Spronghoogte:** Opa ca. 3,5 tegels, Oma ca. 5, Oma met Rivella ca. 6. Een snoeiheg is daarom 8 tegels hoog.
+- **Tas-venster (ENTER = BEKIJK):** grote afbeelding op 1x; hoger dan 84 px = links naast de tekst, anders erboven.
 
 ## Genomen besluiten (niet opnieuw voorstellen tenzij gevraagd)
 - **Levels bouwt Claude**, met een script. De gebruiker bouwt niet zelf in Tiled, maar vraagt wijzigingen in gewone taal ("zet een herinnering boven de kisten"). Tiled hooguit om te kijken.
@@ -54,7 +71,10 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - **Muziek op het titelscherm** kan pas na de eerste toets/klik (regel van de browser). Geaccepteerd, zo laten.
 - **Voorwerp oppakken:** geen pop-up. Het voorwerp zweeft kort op met "+punten"; bekijken doe je in de tas (I).
 - **Muziekkeuze** in het menu: Bach BWV 577 en BWV 846 als chiptune (WAV, gemaakt met `tools/maak_chiptune.mjs`).
-- **Level 1:** 280x34 tegels (kade, haven, strand), straat 2 rijen boven de onderkant (1 rij aarde in beeld), 8 herinneringen, teller in de HUD.
+- **Level 1:** 440x34 tegels (kade, haven, strand, luchtpad + dorp), straat 2 rijen boven de onderkant (1 rij aarde in beeld),
+  10 herinneringen (elk voorwerp 1x, Rivella meerdere keren als powerup), teller in de HUD. De te hoge heg staat ná de heggenzaag.
+- **Tas-afbeeldingen:** een afgeleide van de foto van de gebruiker (omzetten + vereenvoudigen naar een klein palet), niet met vormen
+  'uitgerekend' en niet fotografisch. Ca. 3-4x zo hoog als Opa/Oma (33 px). Tekst alleen scherp overschrijven als hij plat op het voorwerp staat.
 
 ## Taal
 Antwoord altijd in het Nederlands, ook in uitleg, vragen, plannen en samenvattingen.

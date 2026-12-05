@@ -1,5 +1,5 @@
 /* =====================================================================
-   BOUWT LEVEL 1: "Thuis in Middelharnis" -> kade, haven met havenhoofd, strandje.
+   BOUWT LEVEL 1: "Thuis in Middelharnis" -> kade, haven met havenhoofd, strandje, luchtpad en terug door het dorp.
    Dit script is de BRON van het level. Het maakt:
    - public/assets/tiles/level1.tmj          (het levelbestand dat het spel leest; ook te openen in Tiled)
    - tools/uitvoer/level1_overzicht.png      (het hele level als één plaatje, om te bekijken)
@@ -15,8 +15,9 @@
 import { writeFileSync } from 'node:fs';
 import { lees, nieuw, schrijf, haal, plak, zet, blok as vlak } from './png.mjs';
 import { TEGELS, TEGEL, OBJECTEN, OBJECT, OBJ_CEL, OBJ_KOL } from './lijsten.mjs';
+import { SPEL } from '../src/config.js';
 
-const MW = 280, MH = 34, T = 16, G = 32;               // breedte, hoogte (tegels), straat op rij 32 (1 rij aarde eronder)
+const MW = 440, MH = 34, T = 16, G = 32;               // breedte, hoogte (tegels), straat op rij 32 (1 rij aarde eronder)
 const LH = MH * T, GROND = G * T;                       // levelhoogte en y van de straat in pixels
 const WATERNIVEAU = GROND + 28;                          // valt je voet hieronder: plons (terug naar de vlag)
 const CAM_ONDER = LH - 270;                              // camerahoogte als je op de straat staat
@@ -133,10 +134,10 @@ decor('huis_vlag', 42); decor('lantaarn', 52);
 // schuurtje met een kist ernaast; op het dak herinnering 1, en via zwevende planken naar boven: herinnering 2
 kist(45, G - 1);
 schuur(46, 5, 4);
-voorwerp('foto', 48, G - 4);
+voorwerp('floppy', 48, G - 4);
 planken(52, 54, G - 8);
 planken(56, 59, G - 11);
-voorwerp('ringen', 58, G - 11);
+voorwerp('houten_speelbal', 58, G - 11);
 vlag(55);
 // brede sloot met een vlot dat heen en weer drijft
 planken(62, 62, G - 1, [62]);
@@ -144,7 +145,7 @@ platform('vlot', 64, GROND + 20, 56, 0, 5);
 straat(69, 95, true, false);
 decor('huis_lamp', 72);
 // herinnering 3 verstopt achter een struik (de struik staat vóór de figuren)
-voorwerp('schelp', 77, G);
+voorwerp('molentje', 77, G);
 decor('struik2', 77, GROND, true);
 decor('huis_groot', 82); decor('bankje', 89);
 ob({ type: 'vijand', name: 'koffiemachine', x: px(80), y: GROND, point: true, properties: eig({ van: px(70), tot: px(88) }) });
@@ -159,20 +160,20 @@ const HOOFD = G - 6;                                     // bovenkant havenhoofd
 basalt(96, 120, HOOFD);
 vlag(99, px(HOOFD));
 decor('meerpaal', 102, px(HOOFD)); decor('meerpaal', 110, px(HOOFD));
-voorwerp('hart', 106, HOOFD);
+voorwerp('heggenzaag', 106, HOOFD);   // (hier lag een hartje; harten verzamelen kan niet meer)
 decor('havenlicht', 117, px(HOOFD));
 // zwevende basaltblokken omhoog langs het havenlicht: herinnering 4 helemaal bovenin
 los(112, HOOFD - 4); los(113, HOOFD - 4);
 los(115, HOOFD - 7); los(116, HOOFD - 7);
 los(118, HOOFD - 10); los(119, HOOFD - 10);
-voorwerp('koffie', 119, HOOFD - 10);
+voorwerp('hara', 119, HOOFD - 10);
 hint('bootje', 119, px(HOOFD));
 // havenbekken (water van kolom 121 tot 140): bootje heen en weer
 platform('bootje', 124, GROND + 22, px(11), 0, 9);
 // vlot dat op en neer gaat naar een hoge steiger: herinnering 5
 platform('vlot', 138, GROND + 20, 0, -px(6) - 4, 6);
 planken(132, 136, G - 8, [132, 136]);
-voorwerp('ringen', 134, G - 8);
+voorwerp('rc_sproul', 134, G - 8);
 // overkant: lage steiger en de kade
 planken(140, 145, G - 1, [141, 144]);
 straat(146, 170, true, true);
@@ -181,11 +182,11 @@ decor('huis_lantaarn', 153); decor('lantaarn', 158);
 // stapel kisten naar een zwevende plank: herinnering 6
 kist(161, G - 1); kist(162, G - 1); kist(162, G - 2); kist(163, G - 1); kist(163, G - 2); kist(163, G - 3);
 planken(165, 168, G - 7);
-voorwerp('koffie', 167, G - 7);
+voorwerp('pillen_vitamines', 167, G - 7);
 decor('struik', 160);
 
 /* =====================================================================
-   DEEL 3: HET STRANDJE (kolom 171-279) - duinen, steiger, zwevende planken, tijdcapsule
+   DEEL 3: HET STRANDJE (kolom 171-296) - duinen, steiger, zwevende planken
    ===================================================================== */
 zand(171, 212, true, true, 4);
 decor('infobord', 175);
@@ -193,27 +194,67 @@ duin(180, 186, G - 2);
 voorwerp('rivella', 183, G - 2);
 duin(195, 205, G - 3);
 // herinnering 7: op het duin, half achter het helmgras (vóór de figuren)
-voorwerp('foto', 201, G - 3);
+voorwerp('sinaasappelsap', 201, G - 3);
 v(200, G - 4, 'duingras'); v(201, G - 4, 'duingras'); v(202, G - 4, 'duingras');
 vlag(198, px(G - 3));
 decor('riet', 208); decor('strandstoel', 191);
 // water met een steiger (te breed om over te springen)
 planken(212, 221, G - 2, [214, 219]);
-zand(221, MW - 1, true, false);
+zand(221, 296, true, true);
 // zwevende planken omhoog: herinnering 8 bovenin
 hint('hoog', 223);
 planken(226, 228, G - 4);
 planken(231, 233, G - 7);
 planken(236, 238, G - 10);
 planken(241, 244, G - 13);
-voorwerp('schelp', 243, G - 13);
-voorwerp('hart', 232, G - 7);
+voorwerp('bessola', 243, G - 13);
 ob({ type: 'vijand', name: 'meeuw', x: px(240), y: GROND - 90, point: true, properties: eig({ van: px(226), tot: px(262) }) });
-decor('riet', 250); decor('strandstoel', 258); decor('struik', 265);
+decor('riet', 250); decor('strandstoel', 258); decor('struik', 265); decor('riet', 284); decor('infobord', 290);
 vlag(230);
+vlag(292);
+
+/* =====================================================================
+   DEEL 4: LUCHTPAD EN TERUG DOOR HET DORP (kolom 297-439)
+   planken hoog boven het water, straat met huizen en balken in de lucht,
+   de TE HOGE HEG (alleen te snoeien met de heggenzaag), sloot met vlot, tijdcapsule
+   ===================================================================== */
+// luchtpad: planken in een boog over het water; bovenin een Rivella
+planken(298, 300, G - 2);
+planken(303, 305, G - 5);
+planken(308, 310, G - 8);
+planken(313, 315, G - 11);
+planken(318, 321, G - 14);
+voorwerp('rivella', 320, G - 14);
+planken(324, 326, G - 11);
+planken(329, 331, G - 8);
+planken(334, 336, G - 5);
+// het dorp
+straat(339, 400, true, false);
+vlag(342);
+decor('huis_lantaarn', 345); decor('lantaarn', 351); decor('huis_vlag', 357); decor('struik2', 364);
+// balken in de lucht boven de huizen (heen en terug)
+planken(350, 352, G - 4);
+planken(354, 356, G - 7);
+planken(350, 352, G - 10);
+planken(355, 358, G - 13);
+planken(361, 364, G - 16);
+voorwerp('makita', 362, G - 16);   // de beloning bovenin de balken
+planken(365, 367, G - 12);   // niet dichter bij de heg: anders springt Oma met Rivella eroverheen
+// de te hoge heg: 8 tegels hoog (Oma met Rivella komt nog niet verder dan 6). Bewust zonder hint. Met de heggenzaag (E)
+// wordt hij 2 tegels hoog. Het object 'snoeiheg' zegt het spel waar de heg staat en hoe laag hij wordt.
+heg(379, 3, 8);
+ob({ type: 'snoeiheg', name: 'heg', x: px(379), y: px(G - 8), width: px(3), height: px(8), properties: eig({ laag: 2 }) });
+decor('huis_groot', 388); decor('bankje', 395);
+vlag(384);
+// sloot met een vlot
+planken(401, 401, G - 1, [401]);
+platform('vlot', 403, GROND + 20, 56, 0, 5);
+straat(408, MW - 1, true, false);
+decor('lantaarn', 412); decor('struik', 418); decor('huis_rond', 424); decor('struik', 437);
+vlag(415);
 // de tijdcapsule: gaat pas open als alle herinneringen gevonden zijn
-decor('tijdcapsule', 272);
-ob({ type: 'einde', name: 'tijdcapsule', x: px(272) + 8, y: GROND, point: true });
+decor('tijdcapsule', 432);
+ob({ type: 'einde', name: 'tijdcapsule', x: px(432) + 8, y: GROND, point: true });
 
 /* =====================================================================
    ACHTERGRONDEN (afbeeldingslagen) EN DE VERTE (windmolens)
@@ -235,9 +276,9 @@ const achtergronden = [
   beeld('bomen_ver', 'bomen_ver.png', 0.22, 0, { herhaal: true }),
   beeld('bomen_midden', 'bomen_midden.png', 0.5, 0, { offsetx: 0 }),
   beeld('bomen_midden_2', 'bomen_midden.png', 0.5, 0, { offsetx: HAVEN_VANAF - 760 }),
-  beeld('haven_midden', 'haven_midden.png', 0.5, 0, { offsetx: HAVEN_VANAF }),
-  beeld('haven_midden_2', 'haven_midden.png', 0.5, 0, { offsetx: HAVEN_VANAF + 760 }),
-  beeld('haven_midden_3', 'haven_midden.png', 0.5, 0, { offsetx: HAVEN_VANAF + 1520 })
+  // de dijk met masten herhaald tot het eind van het level (bij parallax 0,5 schuift de laag half zo snel)
+  ...Array.from({ length: Math.ceil((480 + (px(MW) - 480) * 0.5 - HAVEN_VANAF) / 760) }, (_, k) =>
+    beeld(k ? 'haven_midden_' + (k + 1) : 'haven_midden', 'haven_midden.png', 0.5, 0, { offsetx: HAVEN_VANAF + 760 * k }))
 ];
 // windmolens in de verte (objectlaag met parallax 0,1); de tegel heeft een draai-animatie
 for (let x = 40, i = 0; x < 480 + (px(MW) - 480) * 0.1 + 40; x += 105 + (i * 37) % 30, i++)
@@ -289,8 +330,8 @@ OBJ.filter(oo => oo.type === 'duwblok' || oo.type === 'platform').forEach(oo => 
   const p = oo.properties ? Object.fromEntries(oo.properties.map(q => [q.name, q.value])) : {};
   if (p.dx || p.dy) for (let s = 0; s <= 1; s += 0.01) zet(kaart, oo.x + 48 + p.dx * s, oo.y - 10 + p.dy * s, '#ff3b5c');   // route
 });
-const VAKJE = { foto: 0, ringen: 1, koffie: 2, schelp: 3, rivella: 4, hart: 5 };
-OBJ.filter(oo => oo.type === 'voorwerp').forEach(oo => { const k = VAKJE[oo.name]; plak(kaart, IC, oo.x - 16, oo.y - 16, (k % 5) * 32, Math.floor(k / 5) * 32, 32, 32); });
+// icoon uit objects.png, vakje volgens config.js (voorwerpen zonder regel daar worden overgeslagen, net als in het spel)
+OBJ.filter(oo => oo.type === 'voorwerp' && SPEL.voorwerpen[oo.name]).forEach(oo => { const k = SPEL.voorwerpen[oo.name].vakje; plak(kaart, IC, oo.x - 16, oo.y - 16, (k % 5) * 32, Math.floor(k / 5) * 32, 32, 32); });
 tegelPlak(VOOR);
 const merk = (x, y, kleur) => { vlak(kaart, x - 3, y - 40, 6, 40, kleur); vlak(kaart, x - 8, y - 46, 16, 8, kleur); };
 OBJ.filter(oo => oo.type === 'start').forEach(oo => merk(oo.x, oo.y, '#3fa21a'));

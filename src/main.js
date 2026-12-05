@@ -185,6 +185,10 @@ function bouwSpel(level, geluidAanwezig) {
   /* bovenkant van de eerste vaste grond/plank onder (x, vanaf y) */
   const grondY = (x, vanaf) => { const tx = Math.floor(x / T); for (let ty = Math.max(0, rijVan(vanaf || 0)); ty < MH; ty++) if (vast(tx, ty) || plank(tx, ty)) return ty * T; return LH; };
   const BLOKSOORT = OBJ.filter(o => o.type === 'duwblok' && CFG.duwblokken && CFG.duwblokken[o.name]);
+  /* te hoge heggen (object 'snoeiheg' om de heg-tegels heen): met de heggenzaag worden ze 'laag' tegels hoog */
+  const SNOEIHEGGEN = OBJ.filter(o => o.type === 'snoeiheg').map(o => ({
+    x0: Math.round(o.x / T), x1: Math.round((o.x + o.width) / T) - 1, y0: Math.round(o.y / T), y1: Math.round((o.y + o.height) / T) - 1,
+    laag: prop(o, 'laag', 2), gesnoeid: false }));
   const HINTS = OBJ.filter(o => o.type === 'hint' && CFG.hints && CFG.hints[o.name]).map(o => ({ ...voet(o), tekst: CFG.hints[o.name] }));
 
   /* ---- geluid ---- */
@@ -220,7 +224,7 @@ function bouwSpel(level, geluidAanwezig) {
   function nieuwSpel() {
     const ko = OBJ.find(o => o.name === 'koffiemachine'), me = OBJ.find(o => o.name === 'meeuw');
     S = {
-      t: 0, wie: 'Opa', harten: 3, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
+      t: 0, wie: 'Opa', harten: CFG.levens, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
       vlag: { x: START_V.x, y: START_V.y - PH },
       p: { x: START_V.x, y: START_V.y - PH, vx: 0, vy: 0, kant: 1, op: true, coy: 0, buf: 0, onkw: 0, door: 0, rit: null, afstand: 0 },
       camY: Math.max(0, LH - H), volg: null,
@@ -244,8 +248,9 @@ function bouwSpel(level, geluidAanwezig) {
     S.camY = Math.max(0, Math.min(LH - H, S.p.y + PH - H + 40));
   }
   const PLATSOORT = OBJ.filter(o => o.type === 'platform' && o.gid && CFG.platforms && CFG.platforms[o.name]);
-  /* hoeveel herinneringen liggen er in dit level? (voorwerpen in de tas, niet bruikbaar en geen powerup) */
-  const isHerinnering = id => { const i = CFG.voorwerpen[id]; return i && !i.bruikbaar && !i.powerup && CFG.tas.includes(id); };
+  /* hoeveel herinneringen liggen er in dit level? (voorwerpen in de tas, geen powerup en niet bruikbaar,
+     tenzij 'herinnering: true', zoals de heggenzaag die je ook kunt gebruiken) */
+  const isHerinnering = id => { const i = CFG.voorwerpen[id]; return i && !i.powerup && (i.herinnering || !i.bruikbaar) && CFG.tas.includes(id); };
   const HERINNERINGEN = OBJ.filter(o => o.type === 'voorwerp' && isHerinnering(o.name)).length;
   nieuwSpel();
   /* Mogen vijanden bewegen en botsen? Niet op het titelscherm, niet op het eindscherm en niet met een pop-up open. */
@@ -255,16 +260,19 @@ function bouwSpel(level, geluidAanwezig) {
   function wissel() {
     if (S.klaar) return; S.wie = S.wie === 'Opa' ? 'Oma' : 'Opa'; S.flits = 60; speel('wissel'); vonk(S.p.x + 6, S.p.y + 10, '#ffffff', 10);
   }
+  /* Een hart kwijt (vijand of water). In het water ga je altijd terug naar de laatste vlag.
+     Laatste hart op: terug naar de laatste vlag met weer alle harten (CFG.levens). */
+  function naarVlag(p) { p.x = S.vlag.x; p.y = S.vlag.y; p.vx = p.vy = 0; p.onkw = 90; S.spoor = []; }
   function au(water) {
     const p = S.p;
-    if (water) {
-      speel('plons'); vonk(p.x + 6, WATER - 8, '#d9fbfe', 14);
-      S.harten--; if (S.harten <= 0) S.harten = 3;
-      p.x = S.vlag.x; p.y = S.vlag.y; p.vx = p.vy = 0; p.onkw = 90; S.spoor = []; return;
-    }
-    if (p.onkw > 0) return;
-    speel('au'); S.harten--; if (S.harten <= 0) S.harten = 3;
-    p.onkw = 90; p.vy = -3.6; p.vx = -p.kant * 2.6; vonk(p.x + 6, p.y + 10, '#ff3b5c', 8);
+    if (!water && p.onkw > 0) return;
+    S.harten--;
+    const op = S.harten <= 0;
+    if (op) S.harten = CFG.levens;
+    if (water) { speel('plons'); vonk(p.x + 6, WATER - 8, '#d9fbfe', 14); naarVlag(p); return; }
+    speel('au'); vonk(p.x + 6, p.y + 10, '#ff3b5c', 8);
+    if (op) naarVlag(p);
+    else { p.onkw = 90; p.vy = -3.6; p.vx = -p.kant * 2.6; }
   }
 
   /* ---- hulpjes voor botsen, platforms en duwblokken ----
@@ -386,7 +394,9 @@ function bouwSpel(level, geluidAanwezig) {
     for (const q of S.blokken) if (raakt(p.x, p.y, PW, PH, q)) { if (xVoor + PW / 2 < q.x + q.w / 2) p.x = q.x - PW; else p.x = q.x + q.w; p.vx = 0; }
     if (p.op) p.afstand += Math.abs(p.x - xVoor);
     // te hoge muur? (na een tijdje ertegenaan lopen, als de muur hoger is dan dit figuur kan springen)
-    if (tx && p.coy > 0 && muurHoogte(p, tx) > 0) { if (++S.tegenMuur === 50 && muurHoogte(p, tx) > F[S.wie].sprong ** 2 / (2 * G)) toonHint('te_hoog'); } else if (!tx) S.tegenMuur = 0;
+    if (tx && p.coy > 0 && muurHoogte(p, tx) > 0) {
+      if (++S.tegenMuur === 50 && muurHoogte(p, tx) > F[S.wie].sprong ** 2 / (2 * G)) { if (!bijHeg(p)) toonHint('te_hoog'); }   // bij een snoeibare heg bewust geen hint
+    } else if (!tx) S.tegenMuur = 0;
     // verticaal: massieve tegels, planken en platforms (alleen van boven), duwblokken
     const vorigOnder = p.y + PH;
     p.rit = null; p.y += p.vy; p.op = false;
@@ -597,7 +607,7 @@ function bouwSpel(level, geluidAanwezig) {
     const it = obj.it; if (it.weg || obj.plop >= 0 || !leeft()) return;
     const info = CFG.voorwerpen[it.id]; it.weg = true; S.punten += info.punten;
     if (isHerinnering(it.id)) S.gevonden++;
-    if (info.powerup) S.harten = Math.min(5, S.harten + 1); else S.tas[it.id] = (S.tas[it.id] || 0) + 1;
+    if (info.powerup) S.harten = Math.min(CFG.levens, S.harten + 1); else S.tas[it.id] = (S.tas[it.id] || 0) + 1;
     if (info.bruikbaar && !S.balk.includes(it.id)) { const leeg = S.balk.indexOf(null); if (leeg >= 0) { S.balk[leeg] = it.id; if (!S.balk[S.keus]) { S.keus = leeg; } S.keusT = S.t; } }
     speel(info.powerup || info.bruikbaar ? 'powerup' : 'oppakken');
     S.gezien[it.id] = true; vonk(it.x, it.y, it.id === 'hart' ? '#ff3b5c' : '#ffd23f', 12);
@@ -717,7 +727,7 @@ function bouwSpel(level, geluidAanwezig) {
     const hud = add([pos(0, 0), fixed(), z(100), 'hud']);   // kinderen van een fixed-object zijn ook fixed
     // bovenste rij: naam + harten links, punten rechts
     hud.add([pos(8, 6), randTekst(() => S.wie.toUpperCase(), { sc: 2 })]);
-    for (let i = 0; i < 5; i++) hud.add([sprite('voorwerpen'), pos(0, -3), {
+    for (let i = 0; i < CFG.levens; i++) hud.add([sprite('voorwerpen'), pos(0, -3), {
       update() { this.pos.x = 8 + tekstBreedte(S.wie, 2) + 8 + i * 11 - 12; this.frame = i < S.harten ? CFG.hartVol : CFG.hartLeeg; }
     }]);
     hud.add([pos(W - 8, 6), randTekst(() => String(S.punten).padStart(4, '0'), { sc: 2, kleur: '#ffd23f', uitlijn: 'rechts' })]);
@@ -730,7 +740,7 @@ function bouwSpel(level, geluidAanwezig) {
     // meldingen in het midden
     hud.add([pos(W / 2, 44), randTekst(() => S.flits > 0 ? F[S.wie].kan : '', { sc: 2, uitlijn: 'midden' })]);
     hud.add([pos(W / 2, 70), randTekst(() => S.t < 180 && LEVELNAAM ? LEVELNAAM.toUpperCase() : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
-    CFG.hulpregels.forEach((r, i) => hud.add([pos(W / 2, H - 74 + i * 12), randTekst(() => S.t < 600 && !S.klaar ? r : '', { uitlijn: 'midden' })]));
+    CFG.hulpregels.forEach((r, i) => hud.add([pos(W / 2, H - 30 + i * 12), randTekst(() => S.t < 600 && !S.klaar ? r : '', { uitlijn: 'midden' })]));
     // melding (hint die vanzelf verschijnt, bijv. 'te zwaar voor Oma')
     hud.add([pos(0, 0), {
       draw() {
@@ -743,9 +753,10 @@ function bouwSpel(level, geluidAanwezig) {
     }]);
     bouwSnelbalk(hud);
   }
-  /* Snelbalk (zoals in Minecraft): vakjes onderaan, Z/X (of 1-5) om te kiezen, E om te gebruiken */
+  /* Snelbalk (zoals in Minecraft): vakjes bovenaan in het midden (tussen harten en score, zo blijven de figuren
+     onderin vrij, ook op het water), Z/X (of 1-5) om te kiezen, E om te gebruiken */
   function bouwSnelbalk(hud) {
-    const n = S.balk.length, bw = n * VAK + (n - 1) * VGAP, x0 = Math.round(W / 2 - bw / 2), y0 = H - VAK - 6;
+    const n = S.balk.length, bw = n * VAK + (n - 1) * VGAP, x0 = Math.round(W / 2 - bw / 2), y0 = 5;
     const balk = hud.add([pos(x0, y0), { update() { this.hidden = S.klaar; } }]);
     S.balk.forEach((_, i) => {
       const vak = balk.add([pos(i * (VAK + VGAP) - 1, -1), rect(VAK + 2, VAK + 2), color(kl(OUT))]);
@@ -763,7 +774,7 @@ function bouwSpel(level, geluidAanwezig) {
     kader.add([pos(-2, -2), rect(VAK + 4, 2), color(geel)]); kader.add([pos(-2, VAK), rect(VAK + 4, 2), color(geel)]);
     kader.add([pos(-2, 0), rect(2, VAK), color(geel)]); kader.add([pos(VAK, 0), rect(2, VAK), color(geel)]);
     balk.add([pos(-14, 9), randTekst('Z')]); balk.add([pos(bw + 9, 9), randTekst('X')]);
-    balk.add([pos(W / 2 - x0, -12), randTekst(() => {
+    balk.add([pos(W / 2 - x0, VAK + 6), randTekst(() => {
       const id = S.balk[S.keus]; return id && S.t - S.keusT < 120 ? CFG.voorwerpen[id].naam + '  -  E = GEBRUIK' : '';
     }, { kleur: '#ffd23f', uitlijn: 'midden' })]);
   }
@@ -771,11 +782,31 @@ function bouwSpel(level, geluidAanwezig) {
   /* Effecten van bruikbare voorwerpen. Nieuw effect? Voeg hier een regel toe en gebruik de naam in config.js. */
   const EFFECTEN = {
     snelheid: () => { S.boost = 900; speel('powerup'); vonk(S.p.x + 6, S.p.y + 10, '#ffc53a', 14); return true; },
-    leven:    () => { if (S.harten >= 5) return false; S.harten++; speel('powerup'); vonk(S.p.x + 6, S.p.y + 6, '#ff3b5c', 12); return true; }
+    leven:    () => { if (S.harten >= CFG.levens) return false; S.harten++; speel('powerup'); vonk(S.p.x + 6, S.p.y + 6, '#ff3b5c', 12); return true; },
+    snoeien:  () => { const h = bijHeg(S.p); if (!h) { toonHint('snoeien_hier'); return false; } snoei(h); return true; }
   };
+  /* staat de speler bij een te hoge heg die nog niet gesnoeid is? (tot 2 tegels ervoor of erna, voeten op heghoogte) */
+  function bijHeg(p) {
+    const mx = p.x + PW / 2, voetY = p.y + PH;
+    return SNOEIHEGGEN.find(h => !h.gesnoeid && mx > h.x0 * T - 2 * T && mx < (h.x1 + 1) * T + 2 * T && voetY > h.y0 * T && voetY <= (h.y1 + 1) * T + 2) || null;
+  }
+  /* heg lager maken: de bovenste rijen weg (tekenen én botsen), de bovenrand van de heg komt op de nieuwe hoogte */
+  function snoei(h) {
+    const nieuwTop = h.y1 - h.laag + 1;
+    TEKENLAGEN.forEach(l => {
+      for (let x = h.x0; x <= h.x1; x++) {
+        const bovenrand = l.data[h.y0 * MW + x]; if (!bovenrand) continue;
+        for (let y = h.y0; y < nieuwTop; y++) { l.data[y * MW + x] = 0; SOORT[y * MW + x] = 0; }
+        l.data[nieuwTop * MW + x] = bovenrand;
+      }
+    });
+    for (let x = h.x0; x <= h.x1; x++) for (let y = h.y0; y < nieuwTop; y += 2) vonk(x * T + 8, y * T + 8, y % 4 ? '#3fa21a' : '#8acc08', 4);
+    h.gesnoeid = true; speel('snoeien');
+  }
   function gebruik(id) {
     const info = CFG.voorwerpen[id]; if (!id || !info || !info.bruikbaar || !(S.tas[id] > 0)) return false;
     const eff = EFFECTEN[info.bruikbaar]; if (!eff || !eff()) return false;
+    if (info.blijft) return true;   // gereedschap (heggenzaag) raakt niet op
     S.tas[id]--;
     if (S.tas[id] <= 0) { const i = S.balk.indexOf(id); if (i >= 0) S.balk[i] = null; }
     return true;
@@ -790,20 +821,27 @@ function bouwSpel(level, geluidAanwezig) {
     const m = S.popup; if (!m) return; m.t++;
     blok(0, 0, W, H, '#0a0818', .62);
     if (m.soort === 'vondst') {
-      const info = CFG.voorwerpen[m.id], x = 80, y = 16, w = 320, h = 238, cy = y + 54;
+      /* eigen afbeelding (bijv. de echte trouwfoto) op 1x met een lijstje.
+         Hoog plaatje (meer dan 84 px): plaatje links, tekst rechts ernaast; anders plaatje boven de tekst. */
+      const info = CFG.voorwerpen[m.id], s = AFBEELDING[m.id] ? getSprite(AFBEELDING[m.id]).data : null, naast = s && s.height > 84;
+      const x = naast ? 40 : 80, y = 16, w = naast ? 400 : 320, h = 238;
+      const kol = naast ? 120 : 0, tx = x + 16 + kol, tw = w - 32 - kol, tcx = Math.round(tx + tw / 2);   // tekstkolom
       paneel(x, y, w, h);
-      if (AFBEELDING[m.id]) {   // eigen afbeelding (bijv. de echte trouwfoto), op 1x met een lijstje
-        const s = getSprite(AFBEELDING[m.id]).data, aw = s.width, ah = s.height, ax = Math.round(W / 2 - aw / 2), ay = Math.round(cy - ah / 2);
+      if (s) {
+        const aw = s.width, ah = s.height;
+        const ax = naast ? x + 16 + Math.round((kol - 8 - aw) / 2) : Math.round(W / 2 - aw / 2), ay = naast ? Math.round(y + (h - ah) / 2) : Math.round(y + 54 - ah / 2);
         blok(ax - 4, ay - 4, aw + 8, ah + 8, '#ffd23f'); blok(ax - 2, ay - 2, aw + 4, ah + 4, OUT); plaatje(AFBEELDING[m.id], 0, ax, ay);
       } else {
+        const cy = y + 54;
         blok(W / 2 - 34, cy - 34, 68, 68, '#2c3478'); blok(W / 2 - 30, cy - 30, 60, 60, '#3a4290');
         grootIcoon(m.id, W / 2, cy + Math.round(Math.sin(m.t / 14) * 2), 3);
       }
-      tekstM(info.naam, W / 2, y + 104, '#ffffff', 2);
-      afbreken(info.tekst, w - 32, 1).forEach((l, i) => tekstM(l, W / 2, y + 130 + i * 12, '#cfe6ff', 1));
-      if (info.bruikbaar) tekstM('STAAT IN JE SNELBALK  -  E = GEBRUIK', W / 2, y + h - 30, '#ffd23f', 1);
-      else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), W / 2, y + h - 30, '#ffd23f', 1);
-      if (m.t > 25) tekstM('SPATIE = DOOR', W / 2, y + h - 16, '#ffffff', 1);
+      const ny = naast ? y + 24 : y + 104, nsc = tekstBreedte(info.naam, 2) <= tw ? 2 : 1;
+      tekstM(info.naam, tcx, ny, '#ffffff', nsc);
+      afbreken(info.tekst, tw, 1).forEach((l, i) => tekstM(l, tcx, ny + 26 + i * 12, '#cfe6ff', 1));
+      if (info.bruikbaar) tekstM(naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK', tcx, y + h - 30, '#ffd23f', 1);
+      else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
+      if (m.t > 25) tekstM('SPATIE = DOOR', tcx, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
       /* raster: TAS_KOL vakjes per rij, maximaal 3 rijen in beeld (schuift mee bij meer voorwerpen) */
       const lijst = TASLIJST(), rijen = Math.ceil(lijst.length / TAS_KOL), zicht = Math.min(3, rijen);
