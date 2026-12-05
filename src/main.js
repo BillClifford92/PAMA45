@@ -427,10 +427,14 @@ function bouwSpel(level, geluidAanwezig) {
     // camera: horizontaal vooruitkijken, verticaal met een dode zone (op hele pixels via camX/camY)
     const doel = Math.max(0, Math.min(WORLD - W, p.x + PW / 2 - W / 2 + p.kant * 24));
     S.cam += (doel - S.cam) * .1;
-    let doelY = S.camY;
-    if (p.y < S.camY + 70) doelY = p.y - 70; else if (p.y + PH > S.camY + H - 50) doelY = p.y + PH - (H - 50);
+    // In de lucht: dode zone (camera springt niet mee). Staat de speler ergens op, dan kijkt de camera
+    // zo laag mogelijk, met het hoofd van de speler minstens 80 px onder de bovenrand. Zo zie je vanaf
+    // het havenhoofd of de planken wat er onder je is (water, bootje).
+    let doelY = S.camY, snel = .15;
+    if (p.op) { doelY = p.y - 80; snel = .06; }
+    else if (p.y < S.camY + 70) doelY = p.y - 70; else if (p.y + PH > S.camY + H - 50) doelY = p.y + PH - (H - 50);
     doelY = Math.max(0, Math.min(LH - H, doelY));
-    S.camY += (doelY - S.camY) * .15;
+    S.camY += (doelY - S.camY) * snel;
   }
   /* waar staat de volger? Op het spoor van ~15 stappen terug, iets achter de speler als die stilstaat.
      Past dat niet (muur) of is er geen steun (bijv. naast de smalle kliko), dan schuift hij naar het spoor zelf. */
