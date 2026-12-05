@@ -8,7 +8,8 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - KAPLAY **v3001** (vastgezet in package.json, geen v4000), Vite, JavaScript (geen TypeScript).
 - Resolutie 480x270, alleen hele schaalfactoren, texFilter "nearest", camera op hele pixels.
 - Eigen fysica (geen body()): zie het commentaar boven stap() in src/main.js. Eén botsregel voor alle randen (EPS).
-- Camera volgt horizontaal en verticaal (dode zone), altijd op hele pixels.
+- Camera volgt horizontaal en verticaal, altijd op hele pixels. In de lucht een dode zone (geen schokken bij springen);
+  staat de speler ergens op, dan kijkt de camera zo laag mogelijk (hoofd minstens 80 px onder de bovenrand), zodat je ziet wat eronder is.
 - Alle teksten, punten, geluidsnamen en instellingen staan in src/config.js. De gebruiker bewerkt dat bestand zelf.
 
 ## Level (Tiled-formaat .tmj, maar GEBOUWD door een script)
@@ -44,6 +45,17 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Snelbalk onderaan (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
 
+## Genomen besluiten (niet opnieuw voorstellen tenzij gevraagd)
+- **Levels bouwt Claude**, met een script. De gebruiker bouwt niet zelf in Tiled, maar vraagt wijzigingen in gewone taal ("zet een herinnering boven de kisten"). Tiled hooguit om te kijken.
+- **Beelden tekent Claude** met de tekenscripts in tools/. De gebruiker beoordeelt de uitvoer en mag zelf in Aseprite bijwerken.
+- **Figuren:** de oorspronkelijke set (`sprites/characters.png`) blijft. Alternatieve sets B (realistisch) en C (karikatuur) naar foto's zijn afgewezen.
+  `tools/teken_figuren.mjs` blijft bewaard voor later gebruik. Geen keuzemenu voor figuren in het spel.
+- **Fysica:** `body()` van KAPLAY is onderzocht en afgewezen (vaste stap 1/50 s, niet instelbaar), dus eigen fysica op 60 per seconde.
+- **Muziek op het titelscherm** kan pas na de eerste toets/klik (regel van de browser). Geaccepteerd, zo laten.
+- **Voorwerp oppakken:** geen pop-up. Het voorwerp zweeft kort op met "+punten"; bekijken doe je in de tas (I).
+- **Muziekkeuze** in het menu: Bach BWV 577 en BWV 846 als chiptune (WAV, gemaakt met `tools/maak_chiptune.mjs`).
+- **Level 1:** 280x34 tegels (kade, haven, strand), straat 2 rijen boven de onderkant (1 rij aarde in beeld), 8 herinneringen, teller in de HUD.
+
 ## Taal
 Antwoord altijd in het Nederlands, ook in uitleg, vragen, plannen en samenvattingen.
 Code, variabelenamen en commando's mogen in het Engels; commentaar in de code en commitberichten in het Nederlands.
@@ -54,3 +66,6 @@ Code, variabelenamen en commando's mogen in het Engels; commentaar in de code en
 - Verander geen bestanden in assets/ zonder het te vragen.
 - Noem na elke stap wat ik in de browser moet testen, en stel een commitbericht voor.
 - Leg keuzes kort in het Nederlands uit. Ik ben technisch, maar geen game-ontwikkelaar.
+- Commit niet zelf; de gebruiker commit (en pusht naar GitHub) met het voorgestelde bericht.
+- Testen zonder browservenster: Chrome headless via CDP met een script in de scratchpad; gebruik een ABSOLUUT pad voor `--user-data-dir`.
+  Daarna altijd de Vite-server en Chrome weer stoppen.
