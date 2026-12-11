@@ -31,7 +31,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
   Het script neemt wat al in assets staat ongewijzigd over (ook handmatige Aseprite-aanpassingen).
 - Geluid dat we zelf maken: `tools/maak_chiptune.mjs`, `tools/maak_geluiden.mjs` (vooraf naar WAV, nooit synthese in het spel; bestaande WAV's worden overgeslagen).
 - Foto's/tekeningen van de gebruiker omzetten: `tools/omzetten.mjs` (icoon, of `--foto` voor een grote afbeelding in de tas).
-- Voorwerpen: icoon in `sprites/objects.png` (vakjes 32x32, 5 per rij, nu 3 rijen = `cellen: [5, 3]` in config.js; vakje = nummer in config),
+- Voorwerpen: icoon in `sprites/objects.png` (vakjes 32x32, 5 per rij, nu 4 rijen = `cellen: [5, 4]` in config.js; vakje = nummer in config),
   getekend als pixelkaart in `tools/teken_assets.mjs` deel 5. Grote tas-afbeelding in `assets/herinneringen/<sleutel>.png`,
   gemaakt met `tools/teken_herinneringen_v2.mjs` (hulpjes in `tools/teken_hulp.mjs`; `teken_herinneringen.mjs` = oudere voorstellen).
   Bronfoto's van de gebruiker: `tools/Object_input_afbeeldingen/<Naam>.png` (oudere in `bronnen/`).
@@ -47,13 +47,15 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Coyote time 6 frames, sprongbuffer 6 frames, variabele spronghoogte, vaste stap van 60 per seconde.
 - Opa en Oma wisselen met Q. Oma springt hoger, Opa kan duwen (kliko). De ander volgt (staat altijd ergens op, nooit in een muur).
 - Loopbeelden op afgelegde afstand (`figuren.stap` in config.js), niet op een vaste snelheid.
-- Snelbalk bovenaan in het midden, tussen harten en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
+- Snelbalk bovenaan in het midden, tussen sterren en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
 
 ## Spellogica
-- **Levens:** `levens: 3` in config.js (zoveel harten in de HUD). Harten verzamelen kan NIET (geen hart-voorwerpen).
-  - Vijand (koffiemachine, meeuw): 1 hart eraf en terugstoten; was het je laatste, dan terug naar de laatste vlag met weer alle harten.
-  - Water: altijd terug naar de laatste vlag en 1 hart eraf; bij 0 krijg je er weer 3 (niet altijd terug naar 3).
+- **Sterren (geen hartjes, bewust: past beter bij oudere spelers):** `sterren: 10` in config.js, pixelster 19x19 (vorm van Ster.png van de gebruiker, brede vlakken licht/schaduw, rand 2 px zoals de 2x tekst) in 2 rijen van 5 naast de naam
+  (objects.png vakje 16 = vol, 17 = leeg; 5/6 zijn de oude hartjes). Sterren verzamelen kan NIET.
+  - Vijand (koffiemachine, meeuw): 1 ster eraf en terugstoten; heb je geen sterren meer, dan terug naar de laatste vlag.
+  - Water: altijd terug naar de laatste vlag en 1 ster eraf (als je er nog een hebt).
+  - Met 0 sterren speel je gewoon door (ze komen niet terug). Bij de capsule: `sterBonus` punten per overgebleven ster.
 - **Voorwerpen** (config.js `voorwerpen`): herinnering (in `tas`, telt voor de capsule), `bruikbaar` (komt in de snelbalk, E = gebruiken),
   `powerup` (werkt direct). Extra vlaggen: `herinnering: true` (bruikbaar én herinnering), `blijft: true` (raakt niet op).
   Effecten in main.js (`EFFECTEN`): `snelheid` (Rivella: 15 s sneller en hoger), `leven`, `snoeien`.

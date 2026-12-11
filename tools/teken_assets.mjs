@@ -407,6 +407,29 @@ console.log('Klaar: zie tools/uitvoer/');
    De omlijning (#2b1e3c) komt er vanzelf omheen.
    ===================================================================== */
 const ICOON_ASSET = 'public/assets/sprites/objects.png', IC = 32, IC_KOL = 5;
+/* Ster voor bovenin, naar tools/Object_input_afbeeldingen/Ster.png (17x17): zelfde vorm, maar bredere vlakken
+   licht/schaduw en een rand van 2 pixels, zo dik als de rand om de 2x tekst ernaast. Resultaat 19x19. */
+const STER = [
+  '.........K.........',
+  '........KKK........',
+  '.......KKyKK.......',
+  '.......KKyKK.......',
+  '......KKyyOKK......',
+  '..KKKKKKyYOKKKKKK..',
+  '.KKKKKKyyYOOKKKKKK.',
+  'KKyyyyyyYYYOOOOOOKK',
+  '.KKyyyYYYYYYYOOOKK.',
+  '..KKyyYYYYYYYOOKK..',
+  '...KKyyYYYYYOOKK...',
+  '....KKyYYYYOOKK....',
+  '....KKyYYYYOOKK....',
+  '...KKyyYYYYYOOKK...',
+  '...KKyYOOKYYOOKK...',
+  '..KKyyOKKKKKYOOKK..',
+  '..KKyOKKK.KKKYOKK..',
+  '...KKKK.....KKKK...',
+  '....KK.......KK....'
+];
 const ICONEN = [
   { vakje: 0, naam: 'floppy',
     kleuren: { B: '#2a8ae0', L: '#5ab8f4', D: '#1a5ab0', G: '#dfe3ec', g: '#a8b0c0', K: '#164a94', k: '#4a8af0', W: '#f4f6fa', w: '#d0d6e2' },
@@ -681,7 +704,13 @@ const ICONEN = [
       'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwg',
       'gggggggggggggggggggggggggggggs',
       'ssssssssssssssssssssssssssssss'
-    ] }
+    ] },
+  // sterren voor bovenin het scherm (in plaats van hartjes): 16 = vol, 17 = leeg (kwijt).
+  // Kaart: STER (19x19, naar het voorbeeld van de gebruiker); de rand zit al in de kaart.
+  { vakje: 16, naam: 'ster_vol', rand: false,
+    kleuren: { K: OUT, y: '#fbec91', Y: '#f6d923', O: '#f7ae23' }, kaart: STER },
+  { vakje: 17, naam: 'ster_leeg', rand: false,
+    kleuren: { K: OUT, y: '#6a72b8', Y: '#4a5290', O: '#363c70' }, kaart: STER }
 ];
 // bestaand blad overnemen; is er een vakje voorbij de onderste rij, dan komt er een rij bij (config.js: 'cellen' aanpassen)
 const icoonBasis = existsSync(ICOON_ASSET) ? lees(ICOON_ASSET) : nieuw(IC * IC_KOL, IC * 2);
@@ -690,7 +719,7 @@ const iconen = nieuw(IC * IC_KOL, IC * icoonRijen); plak(iconen, icoonBasis, 0, 
 // vakjes van weggehaalde voorwerpen leegmaken (foto, ringen, koffie, schelp: 5 dec 2026)
 // LET OP: na het overzetten naar assets deze lijst weer leeg maken, anders worden ook
 // handmatige aanpassingen in die vakjes steeds weggehaald.
-const WEG = [];   // bijv. [0, 1]
+const WEG = [];   // bijv. [0, 1]. (11 dec 2026: 16 en 17 drie keer geleegd voor nieuwe sterren; overgezet, dus weer leeg)
 for (const n of WEG) blok(iconen, (n % IC_KOL) * IC, Math.floor(n / IC_KOL) * IC, IC, IC, [0, 0, 0, 0]);
 for (const ic of ICONEN) {
   const kw = ic.kaart[0].length, kh = ic.kaart.length;
@@ -702,7 +731,7 @@ for (const ic of ICONEN) {
   const vol = (x, y) => y >= 0 && y < kh && x >= 0 && x < kw && ic.kaart[y][x] !== '.';
   for (let y = -1; y <= kh; y++) for (let x = -1; x <= kw; x++) {
     if (vol(x, y)) zet(iconen, ox + x, oy + y, ic.kleuren[ic.kaart[y][x]]);
-    else if (vol(x - 1, y) || vol(x + 1, y) || vol(x, y - 1) || vol(x, y + 1)) zet(iconen, ox + x, oy + y, OUT);
+    else if (ic.rand !== false && (vol(x - 1, y) || vol(x + 1, y) || vol(x, y - 1) || vol(x, y + 1))) zet(iconen, ox + x, oy + y, OUT);   // rand: false = rand zit al in de kaart
   }
   console.log(`objects.png: ${ic.naam} getekend in vakje ${ic.vakje}`);
 }

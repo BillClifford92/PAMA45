@@ -239,7 +239,7 @@ function bouwSpel(level, geluidAanwezig) {
     herstelHeggen();   // gesnoeide heg uit een vorig spel weer hoog
     const ko = OBJ.find(o => o.name === 'koffiemachine'), me = OBJ.find(o => o.name === 'meeuw');
     S = {
-      t: 0, wie: 'Opa', harten: CFG.levens, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
+      t: 0, wie: 'Opa', sterren: CFG.sterren, bonus: 0, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
       vlag: { x: START_V.x, y: START_V.y - PH },
       p: { x: START_V.x, y: START_V.y - PH, vx: 0, vy: 0, kant: 1, op: true, coy: 0, buf: 0, onkw: 0, door: 0, rit: null, afstand: 0 },
       camY: Math.max(0, LH - H), volg: null,
@@ -275,18 +275,18 @@ function bouwSpel(level, geluidAanwezig) {
   function wissel() {
     if (S.klaar) return; S.wie = S.wie === 'Opa' ? 'Oma' : 'Opa'; S.flits = 60; speel('wissel'); vonk(S.p.x + 6, S.p.y + 10, '#ffffff', 10);
   }
-  /* Een hart kwijt (vijand of water). In het water ga je altijd terug naar de laatste vlag.
-     Laatste hart op: terug naar de laatste vlag met weer alle harten (CFG.levens). */
+  /* Geraakt (vijand of water), zie 'sterren' in config.js.
+     Water: altijd terug naar de laatste vlag en een ster kwijt (als je er nog een hebt).
+     Vijand: een ster kwijt en teruggestoten; had je geen sterren meer, dan terug naar de laatste vlag. */
   function naarVlag(p) { p.x = S.vlag.x; p.y = S.vlag.y; p.vx = p.vy = 0; p.onkw = 90; S.spoor = []; }
   function au(water) {
     const p = S.p;
     if (!water && p.onkw > 0) return;
-    S.harten--;
-    const op = S.harten <= 0;
-    if (op) S.harten = CFG.levens;
+    const hadSter = S.sterren > 0;
+    if (hadSter) { S.sterren--; zweefTekst('-1', p.x + 6, p.y - 8, '#ffd23f'); }
     if (water) { speel('plons'); vonk(p.x + 6, WATER - 8, '#d9fbfe', 14); naarVlag(p); return; }
-    speel('au'); vonk(p.x + 6, p.y + 10, '#ff3b5c', 8);
-    if (op) naarVlag(p);
+    speel('au'); vonk(p.x + 6, p.y + 10, '#ffd23f', 8);
+    if (!hadSter) naarVlag(p);
     else { p.onkw = 90; p.vy = -3.6; p.vx = -p.kant * 2.6; }
   }
 
@@ -441,7 +441,10 @@ function bouwSpel(level, geluidAanwezig) {
     if (EINDE && p.op) {
       const e = voet(EINDE);
       if (Math.abs(p.x + PW / 2 - e.x) < 14 && Math.abs(p.y + PH - e.y) < 20) {
-        if (S.gevonden >= HERINNERINGEN) { S.klaar = true; stilStem(); speel('gewonnen'); }
+        if (S.gevonden >= HERINNERINGEN) {
+          S.klaar = true; stilStem(); speel('gewonnen');
+          S.bonus = S.sterren * CFG.sterBonus; S.punten += S.bonus;   // bonus voor elke ster die je nog hebt
+        }
         else toonHint('capsule_dicht', { N: HERINNERINGEN - S.gevonden });
       }
     }
@@ -622,13 +625,13 @@ function bouwSpel(level, geluidAanwezig) {
     const it = obj.it; if (it.weg || obj.plop >= 0 || !leeft()) return;
     const info = CFG.voorwerpen[it.id]; it.weg = true; S.punten += info.punten;
     if (isHerinnering(it.id)) S.gevonden++;
-    if (info.powerup) S.harten = Math.min(CFG.levens, S.harten + 1); else S.tas[it.id] = (S.tas[it.id] || 0) + 1;
+    if (info.powerup) S.sterren = Math.min(CFG.sterren, S.sterren + 1); else S.tas[it.id] = (S.tas[it.id] || 0) + 1;
     if (info.bruikbaar && !S.balk.includes(it.id)) { const leeg = S.balk.indexOf(null); if (leeg >= 0) { S.balk[leeg] = it.id; if (!S.balk[S.keus]) { S.keus = leeg; } S.keusT = S.t; } }
     speel(info.powerup || info.bruikbaar ? 'powerup' : 'oppakken');
     S.gezien[it.id] = true; vonk(it.x, it.y, it.id === 'hart' ? '#ff3b5c' : '#ffd23f', 12);
     obj.plop = 0;
     if (info.punten) zweefTekst('+' + info.punten, it.x, it.y - 22, '#ffd23f');
-    else if (info.powerup) zweefTekst('+1', it.x, it.y - 22, '#ff3b5c');
+    else if (info.powerup) zweefTekst('+1', it.x, it.y - 22, '#ffd23f');
   }
   /* Tekstje dat even omhoog zweeft (bijv. +50) en dan verdwijnt. */
   function zweefTekst(s, x, y, kleur) {
@@ -740,18 +743,20 @@ function bouwSpel(level, geluidAanwezig) {
   const VAK = 26, VGAP = 3;
   function bouwHud() {
     const hud = add([pos(0, 0), fixed(), z(100), 'hud']);   // kinderen van een fixed-object zijn ook fixed
-    // bovenste rij: naam + harten links, punten rechts
+    // linksboven: naam + sterren (2 rijen van 5), rechts de punten.
+    // Een ster is 19x19 px in het midden van een vakje van 32 (dus 6 px rand eromheen); 20 px per ster.
     hud.add([pos(8, 6), randTekst(() => S.wie.toUpperCase(), { sc: 2 })]);
-    for (let i = 0; i < CFG.levens; i++) hud.add([sprite('voorwerpen'), pos(0, -3), {
-      update() { this.pos.x = 8 + tekstBreedte(S.wie, 2) + 8 + i * 11 - 12; this.frame = i < S.harten ? CFG.hartVol : CFG.hartLeeg; }
+    const PERRIJ = 5, STAP = 20;
+    for (let i = 0; i < CFG.sterren; i++) hud.add([sprite('voorwerpen'), pos(0, 3 + Math.floor(i / PERRIJ) * STAP - 6), {
+      update() { this.pos.x = 8 + tekstBreedte(S.wie, 2) + 5 + (i % PERRIJ) * STAP - 6; this.frame = i < S.sterren ? CFG.sterVol : CFG.sterLeeg; }
     }]);
     hud.add([pos(W - 8, 6), randTekst(() => String(S.punten).padStart(4, '0'), { sc: 2, kleur: '#ffd23f', uitlijn: 'rechts' })]);
     // teller: hoeveel herinneringen gevonden (de tijdcapsule gaat pas open als ze er allemaal zijn)
     if (HERINNERINGEN) hud.add([pos(W - 8, 26), randTekst(() => 'HERINNERINGEN ' + S.gevonden + '/' + HERINNERINGEN, { kleur: () => S.gevonden >= HERINNERINGEN ? '#ffd23f' : '#ffffff', uitlijn: 'rechts' })]);
-    // Rivella-balk
-    const boost = hud.add([pos(8, 26), rect(52, 7), color(kl(OUT)), { update() { this.hidden = !(S.boost > 0); } }]);
+    // Rivella-balk: rechts onder de herinneringen-teller (links staan de sterren)
+    const boost = hud.add([pos(W - 8 - 52, 40), rect(52, 7), color(kl(OUT)), { update() { this.hidden = !(S.boost > 0); } }]);
     boost.add([pos(1, 1), rect(50, 5), color(kl('#ffc53a')), { update() { this.width = Math.round(50 * S.boost / 900); } }]);
-    boost.add([pos(56, 0), randTekst('RIVELLA')]);
+    boost.add([pos(-4, 0), randTekst('RIVELLA', { uitlijn: 'rechts' })]);
     // meldingen in het midden
     hud.add([pos(W / 2, 44), randTekst(() => S.flits > 0 ? F[S.wie].kan : '', { sc: 2, uitlijn: 'midden' })]);
     hud.add([pos(W / 2, 70), randTekst(() => S.t < 180 && LEVELNAAM ? LEVELNAAM.toUpperCase() : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
@@ -768,7 +773,7 @@ function bouwSpel(level, geluidAanwezig) {
     }]);
     bouwSnelbalk(hud);
   }
-  /* Snelbalk (zoals in Minecraft): vakjes bovenaan in het midden (tussen harten en score, zo blijven de figuren
+  /* Snelbalk (zoals in Minecraft): vakjes bovenaan in het midden (tussen sterren en score, zo blijven de figuren
      onderin vrij, ook op het water), Z/X (of 1-5) om te kiezen, E om te gebruiken */
   function bouwSnelbalk(hud) {
     const n = S.balk.length, bw = n * VAK + (n - 1) * VGAP, x0 = Math.round(W / 2 - bw / 2), y0 = 5;
@@ -797,7 +802,7 @@ function bouwSpel(level, geluidAanwezig) {
   /* Effecten van bruikbare voorwerpen. Nieuw effect? Voeg hier een regel toe en gebruik de naam in config.js. */
   const EFFECTEN = {
     snelheid: () => { S.boost = 900; speel('powerup'); vonk(S.p.x + 6, S.p.y + 10, '#ffc53a', 14); return true; },
-    leven:    () => { if (S.harten >= CFG.levens) return false; S.harten++; speel('powerup'); vonk(S.p.x + 6, S.p.y + 6, '#ff3b5c', 12); return true; },
+    leven:    () => { if (S.sterren >= CFG.sterren) return false; S.sterren++; speel('powerup'); vonk(S.p.x + 6, S.p.y + 6, '#ffd23f', 12); return true; },
     snoeien:  () => {
       if (!F[S.wie].snoeien) { toonHint('alleen_opa'); return false; }   // alleen wie 'snoeien: true' heeft (Opa)
       const h = bijHeg(S.p); if (!h) { toonHint('snoeien_hier'); return false; } snoei(h); return true;
@@ -915,10 +920,11 @@ function bouwSpel(level, geluidAanwezig) {
     }
   }
   function tekenEinde() {
-    blok(0, 100, W, 64, OUT); blok(0, 102, W, 60, '#22285e'); blok(0, 102, W, 2, '#ffd23f'); blok(0, 160, W, 2, '#ffd23f');
-    tekstM(CFG.felicitatie, W / 2, 112, '#ffd23f', 2);
-    if (HERINNERINGEN) tekstM('ALLE ' + HERINNERINGEN + ' HERINNERINGEN IN DE TIJDCAPSULE  -  ' + S.punten + ' PUNTEN', W / 2, 134, '#cfe6ff', 1);
-    tekstM('R = OPNIEUW SPELEN', W / 2, 147, '#ffffff', 1);
+    blok(0, 96, W, 80, OUT); blok(0, 98, W, 76, '#22285e'); blok(0, 98, W, 2, '#ffd23f'); blok(0, 172, W, 2, '#ffd23f');
+    tekstM(CFG.felicitatie, W / 2, 106, '#ffd23f', 2);
+    if (HERINNERINGEN) tekstM('ALLE ' + HERINNERINGEN + ' HERINNERINGEN IN DE TIJDCAPSULE', W / 2, 128, '#cfe6ff', 1);
+    tekstM('STERREN OVER: ' + S.sterren + ' X ' + CFG.sterBonus + ' = ' + S.bonus + ' BONUS  -  TOTAAL ' + S.punten + ' PUNTEN', W / 2, 141, '#ffd23f', 1);
+    tekstM('R = OPNIEUW SPELEN', W / 2, 157, '#ffffff', 1);
   }
 
   /* ---- menu (ESC) met volumeschuiven ---- */

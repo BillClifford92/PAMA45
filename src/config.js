@@ -96,10 +96,10 @@ export const SPEL = {
     heggenzaag: { vakje: 9, punten: 30, naam: 'DE HEGGENZAAG',      afbeelding: 'assets/herinneringen/heggenzaag.png',      tekst: "Heggen snoeien, bladruimen, de hortensia's water geven, onkruid tussen de stenen vandaan halen, de hortensia's water geven, gras maaien, de hortensia's water geven: in de tuin was er altijd wat te doen.",
                   bruikbaar: 'snoeien', herinnering: true, blijft: true },
     makita:     { vakje: 14, punten: 30, naam: 'DE MAKITA',         afbeelding: 'assets/herinneringen/makita.png',          tekst: "Papa zijn schroefmachine. Kortweg: Makita. Symbool voor papa's 2 rechterhanden. Van een complete inbouwslaapkamer op zolder waar ieder hoekje efficient werd benut tot een zelfbedachte voliere: papa bouwde het allemaal uit zijn hoofd." },
-    stekkerdoosje: { vakje: 15, punten: 30, naam: 'HET STEKKERDOOSJE', afbeelding: 'assets/herinneringen/stekkerdoosje.png', tekst: 'Voorbeeldtekst: het stekkerdoosje. Vervang deze tekst door jullie eigen verhaal.' },
+    stekkerdoosje: { vakje: 15, punten: 30, naam: 'HET STEKKERDOOSJE', afbeelding: 'assets/herinneringen/stekkerdoosje.png', tekst: "Een stekkerdoosje komt altijd van pas. Daarom hadden we er voor de zekerheid een krat vol mee in de schuur. En een kratje met scharnieren, met stukjes pvc, een kratje met... " },
     rivella: { vakje: 4, punten: 50,  naam: 'RIVELLA', afbeelding: 'assets/herinneringen/rivella.png',                      tekst: "Een beetje vreemd, maar wel lekker. Of zeg maar gerust: kostelijk! Van dit heerlijke spul knap je echt op. Wat een lekkere kop verse rooibosthee voor mama is, dat is een glas Rivella voor papa.", bruikbaar: 'snelheid' },
   },
-  /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella), 'leven' (+1 hart)
+  /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella), 'leven' (+1 ster)
        of 'snoeien' (een te hoge heg lager maken; in het level een object 'snoeiheg').
      herinnering: true = telt toch als herinnering voor de tijdcapsule, ook al is hij bruikbaar (heggenzaag).
      blijft: true = raakt niet op bij gebruik (gereedschap).
@@ -119,11 +119,14 @@ export const SPEL = {
     'PIJLTJES = LOPEN   SPATIE = SPRINGEN   Q = WISSEL OPA/OMA',
     'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = TAS   ESC = MENU'
   ],
-  hartVol: 5, hartLeeg: 6, meeuw: [7, 8],                     // vakjes in objects.png
-  /* Levens: zoveel harten heb je. Raak je er een kwijt (vijand of water), dan gaat er één af;
-     in het water ga je ook terug naar de laatste vlag. Op = terug naar de laatste vlag met weer alle harten.
-     Harten verzamelen kan niet. */
-  levens: 3,
+  sterVol: 16, sterLeeg: 17, meeuw: [7, 8],                   // vakjes in objects.png (5 en 6 = de oude hartjes, niet meer gebruikt)
+  /* Sterren (bovenin naast de naam): zoveel krijg je bij de start.
+     Vijand (koffiemachine, meeuw): een ster kwijt en even teruggestoten.
+     Water: altijd terug naar de laatste vlag en een ster kwijt.
+     Geen sterren meer? Dan speel je gewoon door, maar bij elke vijand ga je terug naar de laatste vlag.
+     Bij de tijdcapsule krijg je voor elke ster die je nog hebt 'sterBonus' punten erbij. */
+  sterren: 10,
+  sterBonus: 20,
 
   /* ---------- Hints ----------
      Teksten van de hint-paaltjes. In Tiled: een object (plaatje 'hintpaal') met Type 'hint'
