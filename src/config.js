@@ -131,7 +131,12 @@ export const SPEL = {
   /* ---------- Hints ----------
      Teksten van de hint-paaltjes. In Tiled: een object (plaatje 'hintpaal') met Type 'hint'
      en als Naam een sleutel hieronder. Sommige hints komen ook vanzelf als iets niet lukt:
-     te_zwaar (Oma duwt de kliko), te_hoog (Opa staat te lang voor een hoge muur). */
+     te_zwaar (Oma duwt de kliko), te_hoog (Opa staat te lang voor een hoge muur).
+     In het menu (Esc > HINTS) zet je ze aan of uit; uit = de paaltjes en hun tekst zijn weg en er komen geen tips.
+     hintsStart: zo staat het bij de eerste keer spelen (daarna onthoudt de browser de keuze, net als de volumes).
+     altijdMelden: deze meldingen komen ook met de hints uit, omdat ze antwoord geven op iets wat je doet. */
+  hintsStart: false,
+  altijdMelden: ['capsule_dicht', 'snoeien_hier', 'alleen_opa'],
   hints: {
     oma_hoger: 'OMA SPRINGT HOGER! TE HOOG VOOR OPA? DRUK OP Q.',
     kliko:     'OPA KAN DE KLIKO DUWEN. ZET HEM TEGEN HET HAVENHOOFD ALS OPSTAPJE!',

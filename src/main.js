@@ -208,6 +208,7 @@ function bouwSpel(level, geluidAanwezig) {
   /* ---- geluid ---- */
   const VOL = { ...CFG.volumeStart };
   try { Object.assign(VOL, JSON.parse(localStorage.getItem('opaoma_volume') || '{}')); } catch (e) {}
+  if (typeof VOL.hints !== 'boolean') VOL.hints = !!CFG.hintsStart;   // hints aan/uit (menu), bewaard met de volumes
   const bewaarVolume = () => { try { localStorage.setItem('opaoma_volume', JSON.stringify(VOL)); } catch (e) {} };
   const v = p => Math.pow(p / 100, 1.6);
   let muziek = null, stem = null;
@@ -341,6 +342,7 @@ function bouwSpel(level, geluidAanwezig) {
   /* korte melding bovenin het scherm (tekst uit config.hints), niet te vaak dezelfde. {N} wordt ingevuld. */
   function toonHint(sleutel, invul) {
     let tekst = CFG.hints && CFG.hints[sleutel]; if (!tekst) return;
+    if (!VOL.hints && !(CFG.altijdMelden || []).includes(sleutel)) return;   // hints uit in het menu
     if (S.meldingGehad[sleutel] && S.t - S.meldingGehad[sleutel] < 600) return;
     for (const [k, w] of Object.entries(invul || {})) tekst = tekst.replace('{' + k + '}', w);
     S.meldingGehad[sleutel] = S.t; S.melding = { tekst, t: 240 };
@@ -550,6 +552,7 @@ function bouwSpel(level, geluidAanwezig) {
       const t = tegelVan(o.gid); if (!t) return;
       const obj = wereld.add([sprite(t.sprite, { frame: t.vak, flipX: !!(o.gid & SPIEGEL) }), pos(Math.round(o.x), Math.round(o.y - t.th)), z(prop(o, 'voor', false) ? 13 : 2.5)]);
       if (t.anim) obj.onUpdate(() => { obj.frame = animVak(t); });
+      if (o.type === 'hint') obj.onUpdate(() => { obj.hidden = !VOL.hints; });   // hint-paaltje weg als de hints uit staan
     });
     maakBlokken();
     maakPlatforms();
@@ -587,7 +590,7 @@ function bouwSpel(level, geluidAanwezig) {
   function maakHints() {
     wereld.add([z(14), {
       draw() {
-        if (S.demo || S.klaar) return;
+        if (S.demo || S.klaar || !VOL.hints) return;
         const p = S.p, mx = p.x + PW / 2;
         HINTS.forEach(h => {
           if (Math.abs(mx - h.x) > 40 || Math.abs(p.y + PH - h.y) > 70) return;
@@ -904,7 +907,7 @@ function bouwSpel(level, geluidAanwezig) {
     } else if (m.soort === 'menu') {
       const x = 100, y = 26, w = 280, h = 218; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
       MENU.forEach((r, i) => {
-        const ry = y + 40 + i * 22, kies = i === m.keus;
+        const ry = y + 38 + i * 20, kies = i === m.keus;
         if (kies) blok(x + 10, ry - 4, w - 20, 17, '#3a4290');
         tekst(r.naam, x + 18, ry, kies ? '#ffd23f' : '#ffffff', 1);
         if (r.vol) {
@@ -915,6 +918,7 @@ function bouwSpel(level, geluidAanwezig) {
           const naam = STUKKEN.length ? STUKKEN[VOL.stuk].naam : 'GEEN';
           tekst((STUKKEN.length > 1 ? '< ' : '') + naam + (STUKKEN.length > 1 ? ' >' : ''), x + 130, ry, kies ? '#ffd23f' : '#cfe6ff', 1);
         }
+        if (r.aanUit) tekst('< ' + (VOL[r.aanUit] ? 'AAN' : 'UIT') + ' >', x + 130, ry, kies ? '#ffd23f' : '#cfe6ff', 1);
       });
       tekstM('PIJLTJES = KIEZEN EN SCHUIVEN   ESC = VERDER', W / 2, y + h - 14, '#cfe6ff', 1);
     }
@@ -934,6 +938,7 @@ function bouwSpel(level, geluidAanwezig) {
     { naam: 'MUZIEKSTUK', stuk: true },
     { naam: 'GELUID', vol: 'geluid' },
     { naam: 'STEM KOFFIE', vol: 'stem' },
+    { naam: 'HINTS', aanUit: 'hints', doe: () => { VOL.hints = !VOL.hints; S.melding = null; bewaarVolume(); speel('menu'); }, blijfOpen: true },
     { naam: 'VOLLEDIG SCHERM', scherm: true, doe: () => { const d = document; if (!d.fullscreenElement) d.documentElement.requestFullscreen && d.documentElement.requestFullscreen(); else d.exitFullscreen(); } },
     { naam: 'OPNIEUW BEGINNEN', doe: () => { stilStem(); go('spel'); } }
   ];
@@ -981,7 +986,8 @@ function bouwSpel(level, geluidAanwezig) {
         if (r.vol === 'geluid') speel('oppakken'); if (r.vol === 'stem') { stilStem(); stem = speel(CFG.koffieTeksten[2].geluid, 'stem'); }
       }
       else if ((druk('links') || druk('rechts')) && r.stuk) { wisselMuziek(druk('links') ? -1 : 1); speel('menu'); }
-      else if (druk('bevestig') && r.doe) { r.doe(); if (S.popup === m) S.popup = null; springDruk = false; }
+      else if ((druk('links') || druk('rechts')) && r.aanUit) r.doe();
+      else if (druk('bevestig') && r.doe) { r.doe(); if (S.popup === m && !r.blijfOpen) S.popup = null; springDruk = false; }
     }
   }
   function invoer() {

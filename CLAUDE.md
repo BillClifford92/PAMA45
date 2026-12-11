@@ -47,7 +47,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Coyote time 6 frames, sprongbuffer 6 frames, variabele spronghoogte, vaste stap van 60 per seconde.
 - Opa en Oma wisselen met Q. Oma springt hoger, Opa kan duwen (kliko). De ander volgt (staat altijd ergens op, nooit in een muur).
 - Loopbeelden op afgelegde afstand (`figuren.stap` in config.js), niet op een vaste snelheid.
-- Snelbalk bovenaan in het midden, tussen sterren en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem).
+- Snelbalk bovenaan in het midden, tussen sterren en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem, HINTS aan/uit).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
 
 ## Spellogica
@@ -59,6 +59,9 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - **Voorwerpen** (config.js `voorwerpen`): herinnering (in `tas`, telt voor de capsule), `bruikbaar` (komt in de snelbalk, E = gebruiken),
   `powerup` (werkt direct). Extra vlaggen: `herinnering: true` (bruikbaar én herinnering), `blijft: true` (raakt niet op).
   Effecten in main.js (`EFFECTEN`): `snelheid` (Rivella: 15 s sneller en hoger), `leven`, `snoeien`.
+- **Hints:** standaard UIT (`hintsStart: false`), aan/uit in het menu, bewaard in de browser met de volumes.
+  Uit = hint-paaltjes en hun ballon weg en geen vanzelf-tips (te_zwaar, te_hoog). Meldingen in `altijdMelden`
+  (capsule_dicht, snoeien_hier, alleen_opa) komen altijd, omdat ze antwoord geven op een handeling.
 - **Heggenzaag:** herinnering én gereedschap, alleen voor Opa (`snoeien: true` in `figuren`; Oma krijgt de hint `alleen_opa`).
   Bij een te hoge heg (object `snoeiheg`) E drukken: de heg wordt `laag` (2) tegels hoog,
   zodat Opa en Oma erover kunnen. Bij elk nieuw spel staat de heg weer hoog (`herstelHeggen`). Bij de heg bewust GEEN hint (ook niet de te_hoog-melding); alleen `snoeien_hier` als je E drukt waar geen heg is. Geluid `snoeien.wav`.
