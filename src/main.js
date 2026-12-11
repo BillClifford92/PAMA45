@@ -55,18 +55,98 @@ async function start() {
   pasSchermAan();
   window.addEventListener('resize', pasSchermAan);
   document.addEventListener('fullscreenchange', pasSchermAan);
+  // aanraakmodus: aan op een telefoon/tablet of bij een echte aanraking; uit zodra iemand een toets of controllerknop gebruikt
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) zetAanraak(true);
+  window.addEventListener('touchstart', () => zetAanraak(true), { passive: true });
+  window.addEventListener('keydown', () => zetAanraak(false));
+  onGamepadButtonPress(() => zetAanraak(false));
+  canvas.addEventListener('contextmenu', e => { if (aanraak) e.preventDefault(); });   // geen menu bij lang drukken
+  maakAanraakKnoppen(canvas);
+  document.getElementById('draai').style.backgroundImage = 'url(assets/sprites/draai.png)';
 
   laadAlles(level, geluidAanwezig);
   onLoad(() => bouwSpel(level, geluidAanwezig));
 }
 
-/* Gehele schaal: elke spelpixel wordt precies N x N schermpixels. */
+/* ---- aanraakmodus (telefoon, tablet) ----
+   Op een apparaat zonder aanraakscherm blijft alles zoals het was: geen knoppen, hele schaal.
+   Aan: <body class="aanraak">; de knoppen (index.html) en de schaal (pasSchermAan) kijken daarnaar. */
+let aanraak = false;
+function zetAanraak(aan) {
+  if (aan === aanraak) return;
+  aanraak = aan; document.body.classList.toggle('aanraak', aan); pasSchermAan();
+  if (!aan) { AANRAAK.vast = {}; document.querySelectorAll('#knoppen .in').forEach(el => el.classList.remove('in')); }
+}
+/* Knoppen op het scherm: welke knop welke acties geeft (namen zoals 'knoppen' in config.js).
+   AANRAAK.vast = nu ingedrukt (lopen, springhoogte); gedrukt en tik gelden precies één beeld (zoals een toets). */
+const KNOP_ACTIES = { links: ['links'], rechts: ['rechts'], springen: ['springen', 'bevestig'], gebruiken: ['gebruik'],
+                      wissel: ['wissel'], tas: ['tas'], menu: ['menu', 'terug'] };
+const AANRAAK = { vast: {}, gedrukt: {}, tik: null };
+/* tekst voor een aanraakscherm (config.js: aanraakTeksten), anders de gewone tekst met toetsen */
+const tt = (sleutel, gewoon) => (aanraak && CFG.aanraakTeksten && CFG.aanraakTeksten[sleutel]) || gewoon;
+let wachtGedrukt = {}, wachtTik = null;
+function aanraakBeeld() { AANRAAK.gedrukt = wachtGedrukt; wachtGedrukt = {}; AANRAAK.tik = wachtTik; wachtTik = null; }
+function maakAanraakKnoppen(canvas) {
+  const laag = document.getElementById('knoppen'), vingers = new Map();   // pointerId -> knop onder die vinger
+  laag.querySelectorAll('[data-knop]').forEach(el => { el.style.backgroundImage = 'url(assets/sprites/knoppen.png)'; });
+  const knopOnder = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest ? el.closest('[data-knop]') : null; return k ? k.dataset.knop : null; };
+  const bijwerken = () => {
+    const nu = new Set([...vingers.values()].filter(Boolean)), vast = {};
+    nu.forEach(k => KNOP_ACTIES[k].forEach(a => { vast[a] = true; if (!AANRAAK.vast[a]) wachtGedrukt[a] = true; }));
+    AANRAAK.vast = vast;
+    laag.querySelectorAll('[data-knop]').forEach(el => el.classList.toggle('in', nu.has(el.dataset.knop)));
+  };
+  // meer vingers tegelijk (lopen en springen); schuif je je duim naar een andere knop, dan gaat die mee
+  laag.addEventListener('pointerdown', e => {
+    e.preventDefault(); zetAanraak(true);
+    try { e.target.releasePointerCapture(e.pointerId); } catch (x) {}
+    vingers.set(e.pointerId, knopOnder(e.clientX, e.clientY)); bijwerken();
+  });
+  window.addEventListener('pointermove', e => { if (vingers.has(e.pointerId)) { vingers.set(e.pointerId, knopOnder(e.clientX, e.clientY)); bijwerken(); } });
+  const los = e => { if (vingers.delete(e.pointerId)) bijwerken(); };
+  window.addEventListener('pointerup', los); window.addEventListener('pointercancel', los);
+  // tikken op het spel zelf: plek in spelpixels (titel, tas, menu, snelbalk)
+  canvas.addEventListener('pointerdown', e => {
+    if (!aanraak || e.pointerType === 'mouse') return;
+    const r = canvas.getBoundingClientRect();
+    wachtTik = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  });
+}
+/* breedte van een inkeping/afgeronde hoek opzij (iPhone liggend), zodat de knoppen daar niet onder vallen */
+function veiligeRand() { const p = document.getElementById('veilig'); if (!p) return 0; const s = getComputedStyle(p); return Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0); }
+/* knoppen neerzetten: links/rechts linksonder, springen en gebruiken rechtsonder met wissel erboven, menu en tas klein bovenin */
+function zetKnoppen(k, inset) {
+  const plek = { links: [0, 0, 'l'], rechts: [1, 0, 'l'], springen: [0, 0, 'r'], gebruiken: [1, 0, 'r'], wissel: [0, 1, 'r'] };
+  document.querySelectorAll('#knoppen [data-knop]').forEach(el => {
+    const naam = el.dataset.knop, vak = +el.dataset.vak, klein = naam === 'tas' || naam === 'menu', g = klein ? Math.round(k * 0.75) : k;
+    Object.assign(el.style, { width: g + 'px', height: g + 'px', backgroundSize: (g * 7) + 'px ' + (g * 2) + 'px',
+      backgroundPositionX: (-vak * g) + 'px', left: '', right: '', top: '', bottom: '' });
+    el.style.setProperty('--g', g + 'px');   // ingedrukt (klasse 'in'): onderste rij, zie index.html
+    if (klein) { el.style.top = '8px'; el.style[naam === 'menu' ? 'left' : 'right'] = (inset + 8) + 'px'; return; }
+    const [kol, rij, kant] = plek[naam];
+    el.style[kant === 'l' ? 'left' : 'right'] = (inset + 6 + kol * (k + 4)) + 'px';
+    el.style.bottom = (14 + rij * (k + 8)) + 'px';
+  });
+}
+
+/* Computer: gehele schaal, elke spelpixel wordt precies N x N schermpixels.
+   Aanraakmodus: links en rechts ruimte voor de knoppen, het spel zo groot mogelijk ertussen (mag een
+   gebroken schaal zijn, anders blijft het op een telefoon 1x). Staande telefoon: melding 'draai je telefoon'. */
 function pasSchermAan() {
-  const c = document.getElementById('spel');
-  let s = Math.min(window.innerWidth / W, window.innerHeight / H);
-  s = s >= 1 ? Math.floor(s) : s;
+  const c = document.getElementById('spel'), bw = window.innerWidth, bh = window.innerHeight;
+  let s;
+  if (aanraak) {
+    const inset = veiligeRand(), k = Math.round(Math.max(44, Math.min(80, Math.min(bw, bh) * 0.145)));   // knopgrootte
+    const rand = 2 * k + 16 + inset;                                                                     // breedte van elke zijbalk
+    s = Math.min((bw - 2 * rand) / W, bh / H);
+    zetKnoppen(k, inset);
+  } else {
+    s = Math.min(bw / W, bh / H);
+    s = s >= 1 ? Math.floor(s) : s;
+  }
   c.style.setProperty('width', Math.floor(W * s) + 'px', 'important');
   c.style.setProperty('height', Math.floor(H * s) + 'px', 'important');
+  document.body.classList.toggle('staand', aanraak && bh > bw);
 }
 
 /* ============================ 2. LADEN ============================ */
@@ -350,7 +430,7 @@ function bouwSpel(level, geluidAanwezig) {
 
   /* ---- invoer (wordt per vaste stap gelezen) ---- */
   let springDruk = false;
-  const knopVast = n => { try { return isButtonDown(n); } catch (e) { return false; } };
+  const knopVast = n => { try { return isButtonDown(n) || !!AANRAAK.vast[n]; } catch (e) { return !!AANRAAK.vast[n]; } };   // toets, controller of knop op het scherm
   const stokX = () => { try { const s = getGamepadStick('left'); return s ? s.x : 0; } catch (e) { return 0; } };   // stick kan geen KAPLAY-button zijn
   const links = () => knopVast('links') || stokX() < -0.4;
   const rechts = () => knopVast('rechts') || stokX() > 0.4;
@@ -763,7 +843,7 @@ function bouwSpel(level, geluidAanwezig) {
     // meldingen in het midden
     hud.add([pos(W / 2, 44), randTekst(() => S.flits > 0 ? F[S.wie].kan : '', { sc: 2, uitlijn: 'midden' })]);
     hud.add([pos(W / 2, 70), randTekst(() => S.t < 180 && LEVELNAAM ? LEVELNAAM.toUpperCase() : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
-    CFG.hulpregels.forEach((r, i) => hud.add([pos(W / 2, H - 30 + i * 12), randTekst(() => S.t < 600 && !S.klaar ? r : '', { uitlijn: 'midden' })]));
+    CFG.hulpregels.forEach((r, i) => hud.add([pos(W / 2, H - 30 + i * 12), randTekst(() => S.t < 600 && !S.klaar ? ((aanraak && CFG.hulpregelsAanraak && CFG.hulpregelsAanraak[i]) || r) : '', { uitlijn: 'midden' })]));
     // melding (hint die vanzelf verschijnt, bijv. 'te zwaar voor Oma')
     hud.add([pos(0, 0), {
       draw() {
@@ -796,9 +876,9 @@ function bouwSpel(level, geluidAanwezig) {
     const geel = kl('#ffd23f');
     kader.add([pos(-2, -2), rect(VAK + 4, 2), color(geel)]); kader.add([pos(-2, VAK), rect(VAK + 4, 2), color(geel)]);
     kader.add([pos(-2, 0), rect(2, VAK), color(geel)]); kader.add([pos(VAK, 0), rect(2, VAK), color(geel)]);
-    balk.add([pos(-14, 9), randTekst('Z')]); balk.add([pos(bw + 9, 9), randTekst('X')]);
+    balk.add([pos(-14, 9), randTekst(() => aanraak ? '' : 'Z')]); balk.add([pos(bw + 9, 9), randTekst(() => aanraak ? '' : 'X')]);   // toetsen, niet op een telefoon
     balk.add([pos(W / 2 - x0, VAK + 6), randTekst(() => {
-      const id = S.balk[S.keus]; return id && S.t - S.keusT < 120 ? CFG.voorwerpen[id].naam + '  -  E = GEBRUIK' : '';
+      const id = S.balk[S.keus]; return id && S.t - S.keusT < 120 ? CFG.voorwerpen[id].naam + '  -  ' + tt('gebruik', 'E = GEBRUIK') : '';
     }, { kleur: '#ffd23f', uitlijn: 'midden' })]);
   }
 
@@ -859,6 +939,17 @@ function bouwSpel(level, geluidAanwezig) {
     S.popup = { soort: 'tas', keus: 0, t: 0 };
   }
   function grootIcoon(id, cx, cy, sc) { plaatje('voorwerpen', CFG.voorwerpen[id].vakje, cx - 16 * sc, cy - 16 * sc, { width: 32 * sc, height: 32 * sc }); }
+  /* indeling van de tas (tekenen en aantikken gebruiken dezelfde maten) */
+  function tasIndeling(m) {
+    const lijst = TASLIJST(), rijen = Math.ceil(lijst.length / TAS_KOL), zicht = Math.min(3, rijen);
+    const eersteRij = Math.max(0, Math.min(rijen - zicht, Math.floor(m.keus / TAS_KOL) - 1));
+    const w = 380, h = 36 + zicht * 50 + 58, x = (W - w) / 2, y = Math.round((H - h) / 2);
+    const kol = Math.min(TAS_KOL, lijst.length), x0 = Math.round(W / 2 - (kol * 54 - 6) / 2);
+    const vak = i => { const rij = Math.floor(i / TAS_KOL) - eersteRij; return { sx: x0 + (i % TAS_KOL) * 54, sy: y + 32 + rij * 50, zichtbaar: rij >= 0 && rij < zicht }; };
+    return { lijst, rijen, zicht, eersteRij, w, h, x, y, vak };
+  }
+  /* indeling van het menu */
+  const MENU_PANEEL = { x: 100, y: 26, w: 280, h: 218 }, MENU_RIJ = 20, menuRijY = i => MENU_PANEEL.y + 38 + i * MENU_RIJ;
   function tekenPopup() {
     const m = S.popup; if (!m) return; m.t++;
     blok(0, 0, W, H, '#0a0818', .62);
@@ -881,19 +972,16 @@ function bouwSpel(level, geluidAanwezig) {
       const ny = naast ? y + 24 : y + 104, nsc = tekstBreedte(info.naam, 2) <= tw ? 2 : 1;
       tekstM(info.naam, tcx, ny, '#ffffff', nsc);
       afbreken(info.tekst, tw, 1).forEach((l, i) => tekstM(l, tcx, ny + 26 + i * 12, '#cfe6ff', 1));
-      if (info.bruikbaar && S.tas[m.id] > 0) tekstM(naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK', tcx, y + h - 30, '#ffd23f', 1);
+      if (info.bruikbaar && S.tas[m.id] > 0) tekstM(tt('snelbalk', naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK'), tcx, y + h - 30, '#ffd23f', 1);
       else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
-      if (m.t > 25) tekstM('SPATIE = DOOR', tcx, y + h - 16, '#ffffff', 1);
+      if (m.t > 25) tekstM(tt('door', 'SPATIE = DOOR'), tcx, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
       /* raster: TAS_KOL vakjes per rij, maximaal 3 rijen in beeld (schuift mee bij meer voorwerpen) */
-      const lijst = TASLIJST(), rijen = Math.ceil(lijst.length / TAS_KOL), zicht = Math.min(3, rijen);
-      const eersteRij = Math.max(0, Math.min(rijen - zicht, Math.floor(m.keus / TAS_KOL) - 1));
-      const w = 380, h = 36 + zicht * 50 + 58, x = (W - w) / 2, y = Math.round((H - h) / 2);
+      const { lijst, rijen, zicht, eersteRij, w, h, x, y, vak } = tasIndeling(m);
       paneel(x, y, w, h); tekstM('TAS', W / 2, y + 8, '#ffd23f', 2);
-      const kol = Math.min(TAS_KOL, lijst.length), x0 = Math.round(W / 2 - (kol * 54 - 6) / 2);
       lijst.forEach((id, i) => {
-        const rij = Math.floor(i / TAS_KOL) - eersteRij; if (rij < 0 || rij >= zicht) return;
-        const sx = x0 + (i % TAS_KOL) * 54, sy = y + 32 + rij * 50, n = S.tas[id] || 0, kies = i === m.keus;
+        const { sx, sy, zichtbaar } = vak(i); if (!zichtbaar) return;
+        const n = S.tas[id] || 0, kies = i === m.keus;
         blok(sx - 2, sy - 2, 52, 48, kies ? '#ffd23f' : OUT); blok(sx, sy, 48, 44, kies ? '#3a4290' : '#2c3478');
         if (bekend(id)) { grootIcoon(id, sx + 24, sy + 18, 1); tekstM('X' + n, sx + 24, sy + 34, '#ffffff', 1); } else tekstM('?', sx + 24, sy + 14, '#5a62a8', 2);
       });
@@ -902,12 +990,12 @@ function bouwSpel(level, geluidAanwezig) {
       /* onder de vakjes alleen de naam; de herinneringstekst staat in het BEKIJK-venster (ENTER) */
       const id = lijst[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id], ty = y + 36 + zicht * 50, ok = bekend(id);
       tekstM(ok ? info.naam : 'NOG NIET GEVONDEN', W / 2, ty, ok ? '#ffffff' : '#8a92d8', 2);
-      tekstM(!ok ? '' : info.bruikbaar && n > 0 ? 'ENTER = BEKIJK   E = GEBRUIK' : 'ENTER = BEKIJK', W / 2, y + h - 26, '#ffd23f', 1);
-      tekstM('PIJLTJES = KIEZEN   I = SLUITEN', W / 2, y + h - 14, '#ffffff', 1);
+      tekstM(!ok ? '' : info.bruikbaar && n > 0 ? tt('tasBeide', 'ENTER = BEKIJK   E = GEBRUIK') : tt('tasBekijk', 'ENTER = BEKIJK'), W / 2, y + h - 26, '#ffd23f', 1);
+      tekstM(tt('tasOnder', 'PIJLTJES = KIEZEN   I = SLUITEN'), W / 2, y + h - 14, '#ffffff', 1);
     } else if (m.soort === 'menu') {
-      const x = 100, y = 26, w = 280, h = 218; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
+      const { x, y, w, h } = MENU_PANEEL; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
       MENU.forEach((r, i) => {
-        const ry = y + 38 + i * 20, kies = i === m.keus;
+        const ry = menuRijY(i), kies = i === m.keus;
         if (kies) blok(x + 10, ry - 4, w - 20, 17, '#3a4290');
         tekst(r.naam, x + 18, ry, kies ? '#ffd23f' : '#ffffff', 1);
         if (r.vol) {
@@ -920,7 +1008,7 @@ function bouwSpel(level, geluidAanwezig) {
         }
         if (r.aanUit) tekst('< ' + (VOL[r.aanUit] ? 'AAN' : 'UIT') + ' >', x + 130, ry, kies ? '#ffd23f' : '#cfe6ff', 1);
       });
-      tekstM('PIJLTJES = KIEZEN EN SCHUIVEN   ESC = VERDER', W / 2, y + h - 14, '#cfe6ff', 1);
+      tekstM(tt('menuOnder', 'PIJLTJES = KIEZEN EN SCHUIVEN   ESC = VERDER'), W / 2, y + h - 14, '#cfe6ff', 1);
     }
   }
   function tekenEinde() {
@@ -928,7 +1016,7 @@ function bouwSpel(level, geluidAanwezig) {
     tekstM(CFG.felicitatie, W / 2, 106, '#ffd23f', 2);
     if (HERINNERINGEN) tekstM('ALLE ' + HERINNERINGEN + ' HERINNERINGEN IN DE TIJDCAPSULE', W / 2, 128, '#cfe6ff', 1);
     tekstM('STERREN OVER: ' + S.sterren + ' X ' + CFG.sterBonus + ' = ' + S.bonus + ' BONUS  -  TOTAAL ' + S.punten + ' PUNTEN', W / 2, 141, '#ffd23f', 1);
-    tekstM('R = OPNIEUW SPELEN', W / 2, 157, '#ffffff', 1);
+    tekstM(tt('opnieuw', 'R = OPNIEUW SPELEN'), W / 2, 157, '#ffffff', 1);
   }
 
   /* ---- menu (ESC) met volumeschuiven ---- */
@@ -948,17 +1036,28 @@ function bouwSpel(level, geluidAanwezig) {
      Eén toets kan bij meer acties horen (SPATIE = springen en bevestigen). Daarom lezen we
      elk beeld één keer met isButtonPressed() welke acties net zijn ingedrukt, en bepaalt
      de volgorde hieronder wat voorgaat. Zo gebeuren er nooit twee dingen tegelijk. */
-  const druk = n => { try { return isButtonPressed(n); } catch (e) { return false; } };
+  const druk = n => { try { return isButtonPressed(n) || !!AANRAAK.gedrukt[n]; } catch (e) { return !!AANRAAK.gedrukt[n]; } };
   function sluitPopup() { S.popup = null; springDruk = false; }
   function invoerPopup() {
-    const m = S.popup;
+    const m = S.popup, tik = AANRAAK.tik;   // tik = aangetikte plek in spelpixels (alleen op een aanraakscherm)
+    const binnen = (x, y, w, h) => tik && tik.x >= x && tik.x < x + w && tik.y >= y && tik.y < y + h;
     if (m.soort === 'vondst') {
+      if (tik && m.t > 25) { S.popup = m.terug || null; springDruk = false; return; }   // tikken = door
       // E bij een bruikbaar voorwerp: tas dicht en gebruiken (lukt het niet, dan zie je de hint in het spel)
       if (druk('gebruik') && CFG.voorwerpen[m.id].bruikbaar && S.tas[m.id] > 0) { sluitPopup(); gebruik(m.id); }
       else if (m.t > 25 && (druk('bevestig') || druk('gebruik') || druk('terug'))) { S.popup = m.terug || null; springDruk = false; }
       return;
     }
     if (m.soort === 'tas') {
+      if (tik) {   // tikken: buiten de tas = dicht; op een voorwerp = kiezen, nog een keer = bekijken
+        const t = tasIndeling(m);
+        if (!binnen(t.x, t.y, t.w, t.h)) { sluitPopup(); return; }
+        const i = t.lijst.findIndex((_, i) => { const v = t.vak(i); return v.zichtbaar && binnen(v.sx - 2, v.sy - 2, 52, 48); });
+        if (i < 0) return;
+        if (i !== m.keus) { m.keus = i; speel('menu'); }
+        else if (bekend(t.lijst[i])) S.popup = { soort: 'vondst', id: t.lijst[i], t: 30, terug: m };
+        return;
+      }
       if (druk('tas') || druk('terug')) sluitPopup();
       else if (druk('links') || druk('rechts') || druk('omhoog') || druk('omlaag')) {
         const n = TASLIJST().length, stap = druk('links') ? -1 : druk('rechts') ? 1 : druk('omhoog') ? -TAS_KOL : TAS_KOL;
@@ -976,22 +1075,42 @@ function bouwSpel(level, geluidAanwezig) {
       return;
     }
     if (m.soort === 'menu') {
+      if (tik) {   // tikken: buiten het menu = verder; schuif en aan/uit meteen, andere regels: kiezen en nog een keer tikken
+        const { x, y, w, h } = MENU_PANEEL;
+        if (!binnen(x, y, w, h)) { sluitPopup(); return; }
+        const i = MENU.findIndex((_, i) => binnen(x + 10, menuRijY(i) - 4, w - 20, MENU_RIJ));
+        if (i < 0) return;
+        const r = MENU[i], tweede = i === m.keus; m.keus = i;
+        if (r.vol && tik.x >= x + 124) zetVolume(r.vol, Math.round((tik.x - (x + 130)) / 80 * 10) * 10);
+        else if (r.stuk && tik.x >= x + 124) { wisselMuziek(tik.x < x + 178 ? -1 : 1); speel('menu'); }
+        else if (r.aanUit) r.doe();
+        else if (tweede && r.doe) { r.doe(); if (S.popup === m && !r.blijfOpen) S.popup = null; springDruk = false; }
+        else speel('menu');
+        return;
+      }
       const r = MENU[m.keus];
       if (druk('menu') || druk('terug')) sluitPopup();
       else if (druk('omhoog')) { m.keus = (m.keus + MENU.length - 1) % MENU.length; speel('menu'); }
       else if (druk('omlaag')) { m.keus = (m.keus + 1) % MENU.length; speel('menu'); }
-      else if ((druk('links') || druk('rechts')) && r.vol) {
-        VOL[r.vol] = Math.max(0, Math.min(100, VOL[r.vol] + (druk('links') ? -10 : 10)));
-        bewaarVolume(); zetMuziekVolume();
-        if (r.vol === 'geluid') speel('oppakken'); if (r.vol === 'stem') { stilStem(); stem = speel(CFG.koffieTeksten[2].geluid, 'stem'); }
-      }
+      else if ((druk('links') || druk('rechts')) && r.vol) zetVolume(r.vol, VOL[r.vol] + (druk('links') ? -10 : 10));
       else if ((druk('links') || druk('rechts')) && r.stuk) { wisselMuziek(druk('links') ? -1 : 1); speel('menu'); }
       else if ((druk('links') || druk('rechts')) && r.aanUit) r.doe();
       else if (druk('bevestig') && r.doe) { r.doe(); if (S.popup === m && !r.blijfOpen) S.popup = null; springDruk = false; }
     }
   }
+  /* volume zetten (menu), met een voorbeeldgeluid */
+  function zetVolume(soort, waarde) {
+    VOL[soort] = Math.max(0, Math.min(100, waarde)); bewaarVolume(); zetMuziekVolume();
+    if (soort === 'geluid') speel('oppakken'); if (soort === 'stem') { stilStem(); stem = speel(CFG.koffieTeksten[2].geluid, 'stem'); }
+  }
   function invoer() {
     if (S.popup) { invoerPopup(); return; }
+    // tik op een vakje van de snelbalk = dat vakje kiezen
+    if (AANRAAK.tik && !S.klaar) {
+      const n = S.balk.length, x0 = Math.round(W / 2 - (n * VAK + (n - 1) * VGAP) / 2), t = AANRAAK.tik;
+      const i = Math.floor((t.x - x0 + VGAP / 2) / (VAK + VGAP));
+      if (t.y < 5 + VAK + 4 && i >= 0 && i < n) kiesVak(i);
+    }
     if (druk('menu')) { S.popup = { soort: 'menu', keus: 0, t: 0 }; stilStem(); return; }
     if (druk('tas') && !S.klaar) { S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); return; }
     if (druk('springen')) springDruk = true;
@@ -1012,7 +1131,7 @@ function bouwSpel(level, geluidAanwezig) {
      events; go() ruimt die van de vorige scene op. De muziek loopt gewoon door.
      Het besturingsobject wordt als eerste toegevoegd, zodat de fysica elk beeld
      vóór de figuren en de camera wordt bijgewerkt. */
-  function elkBeeld() { tijd++; if (tijd % 30 === 0) pasSchermAan(); }
+  function elkBeeld() { tijd++; aanraakBeeld(); if (tijd % 30 === 0) pasSchermAan(); }
   /* Vaste stap van 60 per seconde, los van de beeldsnelheid van de monitor. */
   function vasteStappen(lus) {
     let acc = 0;
@@ -1021,11 +1140,12 @@ function bouwSpel(level, geluidAanwezig) {
 
   scene('titel', () => {
     nieuwSpel(); S.demo = true; S.cam = 0;   // de wereld op de achtergrond, vijanden staan stil
+    document.body.classList.add('titel');    // op het titelscherm nog geen knoppen op het scherm
     const tikken = vasteStappen(() => { S.t++; });
     add([{
       update() {
         elkBeeld(); tikken(); camera();
-        if (druk('bevestig')) { startMuziek(); go('spel'); }
+        if (druk('bevestig') || AANRAAK.tik) { startMuziek(); go('spel'); }   // toets of tik op het scherm
       }
     }]);
     bouwWereld();
@@ -1035,11 +1155,12 @@ function bouwSpel(level, geluidAanwezig) {
     titel.add([sprite('figuren', { frame: F.Opa.staan, flipX: true }), pos(W / 2 - 6, 92), scale(3)]);
     titel.add([pos(W / 2, 22), randTekst('OPA & OMA', { sc: 4, kleur: '#ffd23f', rand: '#a01c28', uitlijn: 'midden' })]);
     titel.add([pos(W / 2, 70), randTekst('45 JAAR GETROUWD', { sc: 2, uitlijn: 'midden' })]);
-    titel.add([pos(W / 2, 236), randTekst(() => (tijd >> 5) % 2 ? 'DRUK OP ENTER OF SPATIE' : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
+    titel.add([pos(W / 2, 236), randTekst(() => (tijd >> 5) % 2 ? tt('titel', 'DRUK OP ENTER OF SPATIE') : '', { sc: 2, kleur: '#ffd23f', uitlijn: 'midden' })]);
   });
 
   scene('spel', () => {
     nieuwSpel(); springDruk = false;
+    document.body.classList.remove('titel');
     if (TEST_TAS) vulTasVoorTest();
     const stappen = vasteStappen(stap);
     add([{
@@ -1061,7 +1182,7 @@ function bouwSpel(level, geluidAanwezig) {
       update() {
         elkBeeld(); stappen(); camera();
         // R altijd; ENTER/SPATIE/A pas na 1,5 seconde, zodat je niet per ongeluk doorspringt
-        if (druk('opnieuw') || (tijd - begin > 90 && druk('bevestig'))) go('spel');
+        if (druk('opnieuw') || (tijd - begin > 90 && (druk('bevestig') || AANRAAK.tik))) go('spel');
       }
     }]);
     bouwWereld();   // opnieuw opgebouwd uit S: opgepakte voorwerpen blijven weg

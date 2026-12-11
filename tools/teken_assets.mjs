@@ -735,3 +735,105 @@ for (const ic of ICONEN) {
 }
 schrijf(UIT + 'objects.png', iconen);
 schrijf(UIT + 'voorbeeld_iconen.png', vergroot(iconen, 6));
+
+/* =====================================================================
+   6. KNOPPEN VOOR AANRAAKSCHERMEN: knoppen.png (vakjes 24x24; rij 0 = normaal, rij 1 = ingedrukt)
+   en draai.png (melding 'draai je telefoon'). Alleen plaatjes, geen woorden op de knoppen.
+   Volgorde van de vakjes (niet verplaatsen, alleen achteraan toevoegen; zie ook index.html):
+   0 links, 1 rechts, 2 springen (groen), 3 gebruiken (geel), 4 wissel, 5 tas, 6 menu.
+   Geen omhoog/omlaag: in het menu en de tas tik je direct op wat je kiest; van een steiger loop je af.
+   Staat knoppen.png al in assets, dan wordt het overgenomen (ook handmatige aanpassingen).
+   ===================================================================== */
+import { tekst as fontTekst, tekstBreed as fontBreed } from './teken_hulp.mjs';
+{
+  const KN = 24, KNOP_ASSET = 'public/assets/sprites/knoppen.png';
+  const KLEUR = {
+    blauw: { L: '#7a82c8', B: '#4a5290', D: '#2c3478' },
+    groen: { L: '#8acc08', B: '#3fa21a', D: '#20581c' },
+    geel:  { L: '#fff27a', B: '#ffd23f', D: '#c87a10' }
+  };
+  // driehoek die naar rechts wijst (7 breed, 13 hoog); de andere richtingen door te draaien
+  const DRIE = Array.from({ length: 13 }, (_, i) => '.'.repeat(0) + 'X'.repeat(7 - Math.abs(i - 6)).padEnd(7, '.'));
+  const draai = (k, n) => { let r = k; for (let t = 0; t < n; t++) r = [...r[0]].map((_, x) => r.map(rij => rij[x]).reverse().join('')); return r; };
+  const PIJL_OP = ['....XX....', '...XXXX...', '..XXXXXX..', '.XXXXXXXX.', 'XXXXXXXXXX', '...XXXX...', '...XXXX...', '...XXXX...', '...XXXX...'];
+  const ICOON = {
+    rechts: draai(PIJL_OP, 1), links: draai(PIJL_OP, 3),   // zelfde pijl als springen, gedraaid
+    springen: PIJL_OP,
+    gebruiken: ['...XX.....', '...XX.....', '...XX.....', '...XXXXXX.', '.X.XXXXXXX', '.XXXXXXXXX', '.XXXXXXXXX', '..XXXXXXXX', '..XXXXXXX.', '...XXXXXX.'],
+    wissel: ['........X...', '........XX..', 'XXXXXXXXXXX.', '........XX..', '........X...', '...X........', '..XX........', '.XXXXXXXXXXX', '..XX........', '...X........'],
+    tas: ['....XXXX....', '...X....X...', '...X....X...', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
+    menu: ['XXXXXXXXXX', 'XXXXXXXXXX', '..........', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX']
+  };
+  const KNOPPEN = [['links', 'groen'], ['rechts', 'groen'], ['springen', 'groen'], ['gebruiken', 'geel'], ['wissel', 'blauw'], ['tas', 'blauw'], ['menu', 'blauw']];
+  // ronde knop: rand, licht linksboven, schaduw rechtsonder; ingedrukt = 1 pixel lager en donkerder, zonder licht
+  function knop(im, ox, oy, k, icoon, in_) {
+    const cx = 11.5, cy = 11, r = 10, dy = in_ ? 1 : 0;   // rand blijft binnen het vakje, ook ingedrukt
+    const binnen = (x, y) => (x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r;
+    for (let y = 0; y < KN; y++) for (let x = 0; x < KN; x++) {
+      if (!binnen(x, y - dy)) { if (binnen(x + 1, y - dy) || binnen(x - 1, y - dy) || binnen(x, y - dy + 1) || binnen(x, y - dy - 1)) zet(im, ox + x, oy + y, OUT); continue; }
+      const yy = y - dy, rand1 = !binnen(x, yy - 2) || !binnen(x - 2, yy), rand2 = !binnen(x, yy + 2) || !binnen(x + 2, yy);
+      zet(im, ox + x, oy + y, in_ ? (rand2 ? k.D : k.B) : rand2 ? k.D : rand1 ? k.L : k.B);
+    }
+    if (!in_) for (let x = 0; x < KN; x++) if (binnen(x, KN - 3)) zet(im, ox + x, oy + KN - 1, OUT);   // schaduwrandje onder
+    // icoon in het midden: wit met donkere rand
+    const iw = icoon[0].length, ih = icoon.length, ix = ox + Math.round((KN - iw) / 2), iy = oy + Math.round((KN - ih) / 2) + dy - 1;
+    const vol = (x, y) => y >= 0 && y < ih && x >= 0 && x < iw && icoon[y][x] === 'X';
+    for (let y = -1; y <= ih; y++) for (let x = -1; x <= iw; x++) {
+      if (vol(x, y)) zet(im, ix + x, iy + y, in_ ? '#e4e8f0' : '#ffffff');
+      else if (vol(x - 1, y) || vol(x + 1, y) || vol(x, y - 1) || vol(x, y + 1)) zet(im, ix + x, iy + y, OUT);
+    }
+  }
+  if (existsSync(KNOP_ASSET)) { console.log('knoppen.png staat al in assets, overgenomen'); schrijf(UIT + 'knoppen.png', lees(KNOP_ASSET)); }
+  else {
+    const kn = nieuw(KN * KNOPPEN.length, KN * 2);
+    KNOPPEN.forEach(([naam, kleur], i) => { knop(kn, i * KN, 0, KLEUR[kleur], ICOON[naam], false); knop(kn, i * KN, KN, KLEUR[kleur], ICOON[naam], true); });
+    schrijf(UIT + 'knoppen.png', kn);
+    console.log('knoppen.png getekend');
+  }
+  schrijf(UIT + 'voorbeeld_knoppen.png', vergroot(lees(UIT + 'knoppen.png'), 6));
+
+  // draai.png: telefoon staand -> pijl -> telefoon liggend, met tekst (lettertype van het spel, wit met rand)
+  const DRAAI_ASSET = 'public/assets/sprites/draai.png';
+  if (existsSync(DRAAI_ASSET)) schrijf(UIT + 'draai.png', lees(DRAAI_ASSET));
+  else {
+    const dw = 120, dh = 64, im = nieuw(dw, dh);
+    const randTekst = (s, y) => { const x = Math.round((dw - fontBreed(s)) / 2);
+      for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) fontTekst(im, s, x + a, y + b, OUT);
+      fontTekst(im, s, x, y, '#ffffff'); };
+    const telefoon = (x, y, w, h) => { blok(im, x - 1, y - 1, w + 2, h + 2, hex(OUT)); blok(im, x, y, w, h, hex('#c4c9d2')); blok(im, x + 2, y + 2, w - 4, h - 4, hex('#5ab8f4')); };
+    telefoon(22, 4, 14, 24);            // staand
+    telefoon(76, 9, 24, 14);            // liggend
+    // pijl ertussen: steel en punt, geel met donkere rand
+    const PIJL = ['.........X.....', '.........XX....', '.........XXX...', 'XXXXXXXXXXXXX..', 'XXXXXXXXXXXXXX.', 'XXXXXXXXXXXXX..', '.........XXX...', '.........XX....', '.........X.....'];
+    const pv = (x, y) => y >= 0 && y < PIJL.length && x >= 0 && x < 15 && PIJL[y][x] === 'X';
+    for (let y = -1; y <= PIJL.length; y++) for (let x = -1; x <= 15; x++) {
+      if (pv(x, y)) zet(im, 47 + x, 12 + y, '#ffd23f');
+      else if (pv(x - 1, y) || pv(x + 1, y) || pv(x, y - 1) || pv(x, y + 1)) zet(im, 47 + x, 12 + y, OUT);
+    }
+    randTekst('DRAAI JE TELEFOON', 36);
+    randTekst('EEN KWARTSLAG', 49);
+    schrijf(UIT + 'draai.png', im);
+    console.log('draai.png getekend');
+  }
+  schrijf(UIT + 'voorbeeld_draai.png', vergroot(lees(UIT + 'draai.png'), 4));
+}
+
+/* =====================================================================
+   7. ICOON VOOR HET BEGINSCHERM VAN DE TELEFOON (manifest.webmanifest): icoon.png, 192x192
+   De tijdcapsule uit objecten.png, 4x vergroot op een donkere achtergrond.
+   ===================================================================== */
+{
+  const ICOON_PAD = 'public/icoon.png';
+  if (existsSync(ICOON_PAD)) schrijf(UIT + 'icoon.png', lees(ICOON_PAD));
+  else {
+    const blad = lees('public/assets/sprites/objecten.png'), n = OBJECTEN.findIndex(o => o.naam === 'tijdcapsule');
+    const cel = nieuw(OBJ_CEL, OBJ_CEL); plak(cel, blad, 0, 0, (n % OBJ_KOL) * OBJ_CEL, Math.floor(n / OBJ_KOL) * OBJ_CEL, OBJ_CEL, OBJ_CEL);
+    let x0 = 99, y0 = 99, x1 = -1, y1 = -1;
+    for (let y = 0; y < OBJ_CEL; y++) for (let x = 0; x < OBJ_CEL; x++) if (haal(cel, x, y)[3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const klein = nieuw(48, 48); blok(klein, 0, 0, 48, 48, hex('#2c3478'));
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    plak(klein, cel, Math.floor((48 - bw) / 2), Math.floor((48 - bh) / 2), x0, y0, bw, bh);
+    schrijf(UIT + 'icoon.png', vergroot(klein, 4));
+    console.log(`icoon.png getekend (tijdcapsule ${bw}x${bh})`);
+  }
+}

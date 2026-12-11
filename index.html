@@ -2,8 +2,15 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Opa &amp; Oma - De Tijdcapsule</title>
+<!-- telefoon: "Zet op beginscherm" opent het spel schermvullend en liggend -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icoon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120e24">
 <style>
   html, body { margin: 0; height: 100%; background: #120e24; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
@@ -12,10 +19,33 @@
              color: #fff; font: 18px/1.5 system-ui, sans-serif; background: #120e24; }
   #melding[hidden] { display: none; }
   #melding b { color: #ffd23f; }
+  /* aanraakmodus (telefoon/tablet): geen zoomen, selecteren of menu bij lang drukken */
+  #spel { touch-action: none; }
+  body.aanraak { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  /* staande telefoon: plaatje 'draai je telefoon' (assets/sprites/draai.png, gezet door main.js) */
+  #draai { display: none; position: fixed; inset: 0; z-index: 10; background: #120e24 no-repeat center / min(90vw, 480px) auto;
+           image-rendering: pixelated; }
+  body.aanraak.staand #draai { display: block; }
+  /* knoppen op het scherm (alleen in aanraakmodus, niet op het titelscherm). Plaatje: assets/sprites/knoppen.png,
+     vakjes van 24x24 (rij 0 normaal, rij 1 ingedrukt); grootte en plek zet main.js (pasSchermAan) */
+  #knoppen { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+  body.aanraak #knoppen { display: block; }
+  body.titel #knoppen { display: none; }
+  #knoppen [data-knop] { position: absolute; pointer-events: auto; touch-action: none; background-repeat: no-repeat; image-rendering: pixelated;
+                         background-position-y: 0; }
+  #knoppen [data-knop].in { background-position-y: calc(var(--g) * -1); }
+  #veilig { position: fixed; visibility: hidden; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 </style>
 </head>
 <body>
 <canvas id="spel" tabindex="0" aria-label="Opa en Oma - De Tijdcapsule"></canvas>
+<div id="draai"></div>
+<div id="knoppen">
+  <div data-knop="links" data-vak="0"></div><div data-knop="rechts" data-vak="1"></div>
+  <div data-knop="springen" data-vak="2"></div><div data-knop="gebruiken" data-vak="3"></div><div data-knop="wissel" data-vak="4"></div>
+  <div data-knop="tas" data-vak="5"></div><div data-knop="menu" data-vak="6"></div>
+</div>
+<div id="veilig"></div>
 <div id="melding" hidden></div>
 
 <!-- Vite laadt main.js; die haalt KAPLAY (npm-pakket) en config.js binnen -->

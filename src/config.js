@@ -119,6 +119,22 @@ export const SPEL = {
     'PIJLTJES = LOPEN   SPATIE = SPRINGEN   Q = WISSEL OPA/OMA',
     'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = TAS   ESC = MENU'
   ],
+  /* Op een telefoon of tablet (knoppen op het scherm) staan deze teksten in plaats van de toetsen. */
+  hulpregelsAanraak: [
+    'GROENE PIJLEN = LOPEN EN SPRINGEN   BLAUWE PIJLTJES = OPA/OMA',
+    'GELE KNOP = GEBRUIK   TIK BOVENIN OP EEN VAKJE = KIEZEN'
+  ],
+  aanraakTeksten: {
+    titel:      'TIK OM TE BEGINNEN',
+    door:       'TIK = DOOR',                                  // BEKIJK-venster
+    snelbalk:   'IN JE SNELBALK  -  GELE KNOP = GEBRUIK',      // BEKIJK-venster, bruikbaar voorwerp
+    gebruik:    'GELE KNOP = GEBRUIK',                         // onder de snelbalk
+    tasBekijk:  'NOG EEN TIK = BEKIJK',
+    tasBeide:   'NOG EEN TIK = BEKIJK   GELE KNOP = GEBRUIK',
+    tasOnder:   'TIK = KIEZEN   TIK ERNAAST = SLUITEN',
+    menuOnder:  'TIK = KIEZEN   TIK ERNAAST = VERDER',
+    opnieuw:    'TIK = OPNIEUW SPELEN'                         // eindscherm
+  },
   sterVol: 16, sterLeeg: 17, meeuw: [7, 8],                   // vakjes in objects.png (5 en 6 = de oude hartjes, niet meer gebruikt)
   /* Sterren (bovenin naast de naam): zoveel krijg je bij de start.
      Vijand (koffiemachine, meeuw): een ster kwijt en even teruggestoten.

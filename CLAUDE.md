@@ -6,7 +6,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 
 ## Techniek
 - KAPLAY **v3001** (vastgezet in package.json, geen v4000), Vite, JavaScript (geen TypeScript).
-- Resolutie 480x270, alleen hele schaalfactoren, texFilter "nearest", camera op hele pixels.
+- Resolutie 480x270, alleen hele schaalfactoren (behalve in de aanraakmodus, zie hieronder), texFilter "nearest", camera op hele pixels.
 - Eigen fysica (geen body()): zie het commentaar boven stap() in src/main.js. Eén botsregel voor alle randen (EPS).
 - Camera volgt horizontaal en verticaal, altijd op hele pixels. In de lucht een dode zone (geen schokken bij springen);
   staat de speler ergens op, dan kijkt de camera zo laag mogelijk (hoofd minstens 80 px onder de bovenrand), zodat je ziet wat eronder is.
@@ -49,6 +49,15 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Loopbeelden op afgelegde afstand (`figuren.stap` in config.js), niet op een vaste snelheid.
 - Snelbalk bovenaan in het midden, tussen sterren en score (Z/X of 1-5 kiezen, E gebruiken), tas met I, menu met Esc (volumes muziek/geluid/stem, HINTS aan/uit).
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
+
+## Telefoon en tablet (aanraakmodus)
+- Alleen aan bij `pointer: coarse` of een echte aanraking; uit bij een toets of controllerknop. Zonder aanraakscherm: geen knoppen, hele schaal, gewone teksten.
+- Aan: `<body class="aanraak">`, spel zo groot mogelijk (gebroken schaal mag) tussen twee zijbalken met knoppen (HTML-laag `#knoppen` in index.html,
+  plaatje `sprites/knoppen.png`, vakjes 24x24: 0 links, 1 rechts, 2 springen, 3 gebruiken, 4 wissel, 5 tas, 6 menu; rij 1 = ingedrukt).
+  Links/rechts/springen groen met dezelfde pijl, gebruiken geel. Geen omhoog/omlaag: in menu en tas tik je (1e tik kiezen, 2e tik openen; schuif en aan/uit meteen), van een steiger loop je af.
+- Knoppen geven dezelfde acties als het toetsenbord (`KNOP_ACTIES` in main.js; `knopVast()`/`druk()` lezen ook `AANRAAK`). Tik op het canvas = `AANRAAK.tik` in spelpixels.
+- Teksten op een aanraakscherm: `hulpregelsAanraak` en `aanraakTeksten` in config.js (hulpje `tt()`). Staande telefoon: `sprites/draai.png`.
+- Online: GitHub Pages via `.github/workflows/pages.yml` (bij elke push naar main); `public/manifest.webmanifest` + `public/icoon.png` voor "Zet op beginscherm".
 
 ## Spellogica
 - **Sterren (geen hartjes, bewust: past beter bij oudere spelers):** `sterren: 10` in config.js, pixelster 17x17 (vorm en dunne rand van Ster.png van de gebruiker, bredere vlakken licht/schaduw; "versie A") in 2 rijen van 5 naast de naam
