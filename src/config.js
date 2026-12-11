@@ -124,6 +124,7 @@ export const SPEL = {
     'GROENE PIJLEN = LOPEN EN SPRINGEN   BLAUWE PIJLTJES = OPA/OMA',
     'GELE KNOP = GEBRUIK   TIK BOVENIN OP EEN VAKJE = KIEZEN'
   ],
+  knopGrootte: 0.195,   // grootte van de knoppen op een telefoon, als deel van de schermhoogte (groter = grotere knoppen, kleiner spel)
   aanraakTeksten: {
     titel:      'TIK OM TE BEGINNEN',
     door:       'TIK = DOOR',                                  // BEKIJK-venster

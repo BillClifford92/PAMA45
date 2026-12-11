@@ -52,7 +52,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 
 ## Telefoon en tablet (aanraakmodus)
 - Alleen aan bij `pointer: coarse` of een echte aanraking; uit bij een toets of controllerknop. Zonder aanraakscherm: geen knoppen, hele schaal, gewone teksten.
-- Aan: `<body class="aanraak">`, spel zo groot mogelijk (gebroken schaal mag) tussen twee zijbalken met knoppen (HTML-laag `#knoppen` in index.html,
+- Aan: `<body class="aanraak">`, spel zo groot mogelijk (gebroken schaal mag) tussen twee zijbalken met knoppen: links pijlen naast elkaar, rechts één kolom (springen, gebruiken, wissel); grootte `knopGrootte` in config.js (HTML-laag `#knoppen` in index.html,
   plaatje `sprites/knoppen.png`, vakjes 24x24: 0 links, 1 rechts, 2 springen, 3 gebruiken, 4 wissel, 5 tas, 6 menu; rij 1 = ingedrukt).
   Links/rechts/springen groen met dezelfde pijl, gebruiken geel. Geen omhoog/omlaag: in menu en tas tik je (1e tik kiezen, 2e tik openen; schuif en aan/uit meteen), van een steiger loop je af.
 - Knoppen geven dezelfde acties als het toetsenbord (`KNOP_ACTIES` in main.js; `knopVast()`/`druk()` lezen ook `AANRAAK`). Tik op het canvas = `AANRAAK.tik` in spelpixels.

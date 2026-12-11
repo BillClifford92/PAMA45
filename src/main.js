@@ -112,40 +112,44 @@ function maakAanraakKnoppen(canvas) {
     wachtTik = { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
   });
 }
-/* breedte van een inkeping/afgeronde hoek opzij (iPhone liggend), zodat de knoppen daar niet onder vallen */
-function veiligeRand() { const p = document.getElementById('veilig'); if (!p) return 0; const s = getComputedStyle(p); return Math.max(parseFloat(s.paddingLeft) || 0, parseFloat(s.paddingRight) || 0); }
-/* knoppen neerzetten: links/rechts linksonder, springen en gebruiken rechtsonder met wissel erboven, menu en tas klein bovenin */
-function zetKnoppen(k, inset) {
-  const plek = { links: [0, 0, 'l'], rechts: [1, 0, 'l'], springen: [0, 0, 'r'], gebruiken: [1, 0, 'r'], wissel: [0, 1, 'r'] };
+/* Knoppen neerzetten (k = grootte in css-pixels). Links: pijl links en rechts naast elkaar. Rechts: één kolom met
+   springen onderaan, gebruiken erboven en wissel daarboven, zodat de rechter zijbalk smal blijft. Menu en tas klein bovenin.
+   Geeft de breedte van de linker en rechter zijbalk terug. (Een camera-uitsparing zit midden aan de rand, niet in de hoeken.) */
+const KNOP_MARGE = 8, KNOP_TUSSEN = 6;
+function zetKnoppen(k) {
+  const plek = { links: ['l', 0, 0], rechts: ['l', 1, 0], springen: ['r', 0, 0], gebruiken: ['r', 0, 1], wissel: ['r', 0, 2] };
   document.querySelectorAll('#knoppen [data-knop]').forEach(el => {
     const naam = el.dataset.knop, vak = +el.dataset.vak, klein = naam === 'tas' || naam === 'menu', g = klein ? Math.round(k * 0.75) : k;
     Object.assign(el.style, { width: g + 'px', height: g + 'px', backgroundSize: (g * 7) + 'px ' + (g * 2) + 'px',
       backgroundPositionX: (-vak * g) + 'px', left: '', right: '', top: '', bottom: '' });
     el.style.setProperty('--g', g + 'px');   // ingedrukt (klasse 'in'): onderste rij, zie index.html
-    if (klein) { el.style.top = '8px'; el.style[naam === 'menu' ? 'left' : 'right'] = (inset + 8) + 'px'; return; }
-    const [kol, rij, kant] = plek[naam];
-    el.style[kant === 'l' ? 'left' : 'right'] = (inset + 6 + kol * (k + 4)) + 'px';
-    el.style.bottom = (14 + rij * (k + 8)) + 'px';
+    if (klein) { el.style.top = KNOP_MARGE + 'px'; el.style[naam === 'menu' ? 'left' : 'right'] = KNOP_MARGE + 'px'; return; }
+    const [kant, kol, rij] = plek[naam];
+    el.style[kant === 'l' ? 'left' : 'right'] = (KNOP_MARGE + kol * (k + KNOP_TUSSEN)) + 'px';
+    el.style.bottom = (KNOP_MARGE + 4 + rij * (k + KNOP_TUSSEN)) + 'px';
   });
+  return { links: KNOP_MARGE + 2 * k + KNOP_TUSSEN + KNOP_MARGE, rechts: KNOP_MARGE + k + KNOP_MARGE };
 }
 
-/* Computer: gehele schaal, elke spelpixel wordt precies N x N schermpixels.
-   Aanraakmodus: links en rechts ruimte voor de knoppen, het spel zo groot mogelijk ertussen (mag een
-   gebroken schaal zijn, anders blijft het op een telefoon 1x). Staande telefoon: melding 'draai je telefoon'. */
+/* Computer: gehele schaal, elke spelpixel wordt precies N x N schermpixels, in het midden.
+   Aanraakmodus: knoppen in de zijbalken, het spel zo groot mogelijk ertussen (gebroken schaal mag, anders blijft
+   het op een telefoon 1x). Knopgrootte: config.js 'knopGrootte'. Staande telefoon: melding 'draai je telefoon'. */
 function pasSchermAan() {
   const c = document.getElementById('spel'), bw = window.innerWidth, bh = window.innerHeight;
-  let s;
+  let s, links = 0;
   if (aanraak) {
-    const inset = veiligeRand(), k = Math.round(Math.max(44, Math.min(80, Math.min(bw, bh) * 0.145)));   // knopgrootte
-    const rand = 2 * k + 16 + inset;                                                                     // breedte van elke zijbalk
-    s = Math.min((bw - 2 * rand) / W, bh / H);
-    zetKnoppen(k, inset);
+    const k = Math.round(Math.max(44, Math.min(110, bh * (CFG.knopGrootte || 0.195))));   // knopgrootte in css-pixels
+    const z = zetKnoppen(k), vrij = bw - z.links - z.rechts;
+    s = Math.min(vrij / W, bh / H);
+    links = z.links + Math.floor((vrij - W * s) / 2);
   } else {
     s = Math.min(bw / W, bh / H);
     s = s >= 1 ? Math.floor(s) : s;
   }
   c.style.setProperty('width', Math.floor(W * s) + 'px', 'important');
   c.style.setProperty('height', Math.floor(H * s) + 'px', 'important');
+  // aanraakmodus: spel tussen de (ongelijke) zijbalken; anders gewoon in het midden (flex in index.html)
+  Object.assign(c.style, aanraak ? { position: 'fixed', left: links + 'px', top: Math.floor((bh - H * s) / 2) + 'px' } : { position: '', left: '', top: '' });
   document.body.classList.toggle('staand', aanraak && bh > bw);
 }
 

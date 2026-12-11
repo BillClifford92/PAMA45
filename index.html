@@ -34,7 +34,6 @@
   #knoppen [data-knop] { position: absolute; pointer-events: auto; touch-action: none; background-repeat: no-repeat; image-rendering: pixelated;
                          background-position-y: 0; }
   #knoppen [data-knop].in { background-position-y: calc(var(--g) * -1); }
-  #veilig { position: fixed; visibility: hidden; padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
 </style>
 </head>
 <body>
@@ -45,7 +44,6 @@
   <div data-knop="springen" data-vak="2"></div><div data-knop="gebruiken" data-vak="3"></div><div data-knop="wissel" data-vak="4"></div>
   <div data-knop="tas" data-vak="5"></div><div data-knop="menu" data-vak="6"></div>
 </div>
-<div id="veilig"></div>
 <div id="melding" hidden></div>
 
 <!-- Vite laadt main.js; die haalt KAPLAY (npm-pakket) en config.js binnen -->
