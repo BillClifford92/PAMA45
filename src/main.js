@@ -744,11 +744,11 @@ function bouwSpel(level, geluidAanwezig) {
   function bouwHud() {
     const hud = add([pos(0, 0), fixed(), z(100), 'hud']);   // kinderen van een fixed-object zijn ook fixed
     // linksboven: naam + sterren (2 rijen van 5), rechts de punten.
-    // Een ster is 19x19 px in het midden van een vakje van 32 (dus 6 px rand eromheen); 20 px per ster.
+    // Een ster is 17x17 px in het midden van een vakje van 32 (dus 7 px rand eromheen); 18 px per ster.
     hud.add([pos(8, 6), randTekst(() => S.wie.toUpperCase(), { sc: 2 })]);
-    const PERRIJ = 5, STAP = 20;
-    for (let i = 0; i < CFG.sterren; i++) hud.add([sprite('voorwerpen'), pos(0, 3 + Math.floor(i / PERRIJ) * STAP - 6), {
-      update() { this.pos.x = 8 + tekstBreedte(S.wie, 2) + 5 + (i % PERRIJ) * STAP - 6; this.frame = i < S.sterren ? CFG.sterVol : CFG.sterLeeg; }
+    const PERRIJ = 5, STAP = 18;
+    for (let i = 0; i < CFG.sterren; i++) hud.add([sprite('voorwerpen'), pos(0, 4 + Math.floor(i / PERRIJ) * STAP - 7), {
+      update() { this.pos.x = 8 + tekstBreedte(S.wie, 2) + 6 + (i % PERRIJ) * STAP - 7; this.frame = i < S.sterren ? CFG.sterVol : CFG.sterLeeg; }
     }]);
     hud.add([pos(W - 8, 6), randTekst(() => String(S.punten).padStart(4, '0'), { sc: 2, kleur: '#ffd23f', uitlijn: 'rechts' })]);
     // teller: hoeveel herinneringen gevonden (de tijdcapsule gaat pas open als ze er allemaal zijn)

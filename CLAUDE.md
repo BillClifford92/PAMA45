@@ -51,7 +51,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Koffiemachine rijdt heen en weer en spreekt de zinnen uit config.js (eigen audiobestanden).
 
 ## Spellogica
-- **Sterren (geen hartjes, bewust: past beter bij oudere spelers):** `sterren: 10` in config.js, pixelster 19x19 (vorm van Ster.png van de gebruiker, brede vlakken licht/schaduw, rand 2 px zoals de 2x tekst) in 2 rijen van 5 naast de naam
+- **Sterren (geen hartjes, bewust: past beter bij oudere spelers):** `sterren: 10` in config.js, pixelster 17x17 (vorm en dunne rand van Ster.png van de gebruiker, bredere vlakken licht/schaduw; "versie A") in 2 rijen van 5 naast de naam
   (objects.png vakje 16 = vol, 17 = leeg; 5/6 zijn de oude hartjes). Sterren verzamelen kan NIET.
   - Vijand (koffiemachine, meeuw): 1 ster eraf en terugstoten; heb je geen sterren meer, dan terug naar de laatste vlag.
   - Water: altijd terug naar de laatste vlag en 1 ster eraf (als je er nog een hebt).
