@@ -246,9 +246,11 @@ heg(379, 3, 8);
 ob({ type: 'snoeiheg', name: 'heg', x: px(379), y: px(G - 8), width: px(3), height: px(8), properties: eig({ laag: 2 }) });
 decor('huis_groot', 388); decor('bankje', 395);
 vlag(384);
-// sloot met een vlot
+// sloot met een vlot; erboven een losse plank met herinnering 11 (springen vanaf het plankje links of vanaf het vlot)
 planken(401, 401, G - 1, [401]);
 platform('vlot', 403, GROND + 20, 56, 0, 5);
+planken(403, 405, G - 4);
+voorwerp('stekkerdoosje', 404, G - 4);
 straat(408, MW - 1, true, false);
 decor('lantaarn', 412); decor('struik', 418); decor('huis_rond', 424); decor('struik', 437);
 vlag(415);

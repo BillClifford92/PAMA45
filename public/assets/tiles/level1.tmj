@@ -12,7 +12,7 @@
  "backgroundcolor": "#1a8fdc",
  "compressionlevel": -1,
  "nextlayerid": 17,
- "nextobjectid": 95,
+ "nextobjectid": 96,
  "properties": [
   {
    "name": "naam",
@@ -652,7 +652,7 @@
    "draworder": "topdown",
    "objects": [
     {
-     "id": 85,
+     "id": 86,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -664,7 +664,7 @@
      "height": 48
     },
     {
-     "id": 86,
+     "id": 87,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -676,7 +676,7 @@
      "height": 48
     },
     {
-     "id": 87,
+     "id": 88,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -688,7 +688,7 @@
      "height": 48
     },
     {
-     "id": 88,
+     "id": 89,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -700,7 +700,7 @@
      "height": 48
     },
     {
-     "id": 89,
+     "id": 90,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -712,7 +712,7 @@
      "height": 48
     },
     {
-     "id": 90,
+     "id": 91,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -724,7 +724,7 @@
      "height": 48
     },
     {
-     "id": 91,
+     "id": 92,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -736,7 +736,7 @@
      "height": 48
     },
     {
-     "id": 92,
+     "id": 93,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -748,7 +748,7 @@
      "height": 48
     },
     {
-     "id": 93,
+     "id": 94,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -760,7 +760,7 @@
      "height": 48
     },
     {
-     "id": 94,
+     "id": 95,
      "gid": 79,
      "name": "windmolen",
      "type": "",
@@ -28582,9 +28582,9 @@
     0,
     0,
     0,
-    0,
-    0,
-    0,
+    21,
+    21,
+    21,
     0,
     0,
     0,
@@ -61801,6 +61801,18 @@
     },
     {
      "id": 77,
+     "name": "stekkerdoosje",
+     "type": "voorwerp",
+     "rotation": 0,
+     "visible": true,
+     "x": 6472,
+     "y": 434,
+     "width": 0,
+     "height": 0,
+     "point": true
+    },
+    {
+     "id": 78,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61812,7 +61824,7 @@
      "gid": 74
     },
     {
-     "id": 78,
+     "id": 79,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61824,7 +61836,7 @@
      "gid": 68
     },
     {
-     "id": 79,
+     "id": 80,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61836,7 +61848,7 @@
      "gid": 70
     },
     {
-     "id": 80,
+     "id": 81,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61848,7 +61860,7 @@
      "gid": 68
     },
     {
-     "id": 81,
+     "id": 82,
      "name": "vlag",
      "type": "checkpoint",
      "rotation": 0,
@@ -61860,7 +61872,7 @@
      "point": true
     },
     {
-     "id": 82,
+     "id": 83,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61872,7 +61884,7 @@
      "gid": 67
     },
     {
-     "id": 83,
+     "id": 84,
      "name": "",
      "type": "",
      "rotation": 0,
@@ -61884,7 +61896,7 @@
      "gid": 66
     },
     {
-     "id": 84,
+     "id": 85,
      "name": "tijdcapsule",
      "type": "einde",
      "rotation": 0,

@@ -89,7 +89,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - **Voorwerp oppakken:** geen pop-up. Het voorwerp zweeft kort op met "+punten"; bekijken doe je in de tas (I).
 - **Muziekkeuze** in het menu: Bach BWV 577 en BWV 846 als chiptune (WAV, gemaakt met `tools/maak_chiptune.mjs`).
 - **Level 1:** 440x34 tegels (kade, haven, strand, luchtpad + dorp), straat 2 rijen boven de onderkant (1 rij aarde in beeld),
-  10 herinneringen (elk voorwerp 1x, Rivella meerdere keren als powerup), teller in de HUD. De te hoge heg staat ná de heggenzaag.
+  11 herinneringen (elk voorwerp 1x, Rivella meerdere keren als powerup; stekkerdoosje boven de laatste sloot), teller in de HUD. De te hoge heg staat ná de heggenzaag.
 - **Tas-afbeeldingen:** een afgeleide van de foto van de gebruiker (omzetten + vereenvoudigen naar een klein palet), niet met vormen
   'uitgerekend' en niet fotografisch. Ca. 3-4x zo hoog als Opa/Oma (33 px). Tekst alleen scherp overschrijven als hij plat op het voorwerp staat.
 

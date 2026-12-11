@@ -111,7 +111,7 @@ export const SPEL = {
      en in Tiled een object met Type 'voorwerp' en als Naam de sleutel (bijv. 'foto').
      WEGHALEN: haal de regel hierboven en uit 'tas' weg; objecten in Tiled zonder regel worden overgeslagen. */
   tas: ['floppy', 'houten_speelbal', 'hara', 'rc_sproul', 'molentje', 'pillen_vitamines',
-        'sinaasappelsap', 'bessola', 'heggenzaag', 'makita', 'rivella'],     // volgorde van de vakjes in de tas (zoveel als je wilt)
+        'sinaasappelsap', 'bessola', 'heggenzaag', 'makita', 'stekkerdoosje', 'rivella'],     // volgorde van de vakjes in de tas (zoveel als je wilt)
   snelbalkVakjes: 5,                                          // aantal vakjes onderaan het scherm
 
   /* Sneltoetsen-uitleg bij de start (maximaal ca. 75 tekens per regel) */
