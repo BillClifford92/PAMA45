@@ -57,9 +57,12 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - **Voorwerpen** (config.js `voorwerpen`): herinnering (in `tas`, telt voor de capsule), `bruikbaar` (komt in de snelbalk, E = gebruiken),
   `powerup` (werkt direct). Extra vlaggen: `herinnering: true` (bruikbaar én herinnering), `blijft: true` (raakt niet op).
   Effecten in main.js (`EFFECTEN`): `snelheid` (Rivella: 15 s sneller en hoger), `leven`, `snoeien`.
-- **Heggenzaag:** herinnering én gereedschap. Bij een te hoge heg (object `snoeiheg`) E drukken: de heg wordt `laag` (2) tegels hoog,
-  zodat Opa en Oma erover kunnen. Bij de heg bewust GEEN hint (ook niet de te_hoog-melding); alleen `snoeien_hier` als je E drukt waar geen heg is. Geluid `snoeien.wav`.
+- **Heggenzaag:** herinnering én gereedschap, alleen voor Opa (`snoeien: true` in `figuren`; Oma krijgt de hint `alleen_opa`).
+  Bij een te hoge heg (object `snoeiheg`) E drukken: de heg wordt `laag` (2) tegels hoog,
+  zodat Opa en Oma erover kunnen. Bij elk nieuw spel staat de heg weer hoog (`herstelHeggen`). Bij de heg bewust GEEN hint (ook niet de te_hoog-melding); alleen `snoeien_hier` als je E drukt waar geen heg is. Geluid `snoeien.wav`.
 - **Spronghoogte:** Opa ca. 3,5 tegels, Oma ca. 5, Oma met Rivella ca. 6. Een snoeiheg is daarom 8 tegels hoog.
+- **Tas:** in het overzicht alleen de naam, geen herinneringstekst. ENTER = BEKIJK voor elk gevonden voorwerp (ook bruikbare),
+  E = gebruiken (tas gaat dicht). Testmodus: `?tas` achter het adres = tas meteen open met alles erin.
 - **Tas-venster (ENTER = BEKIJK):** grote afbeelding op 1x; hoger dan 84 px = links naast de tekst, anders erboven.
 
 ## Genomen besluiten (niet opnieuw voorstellen tenzij gevraagd)

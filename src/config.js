@@ -30,10 +30,11 @@ export const SPEL = {
 
   /* Figuren: welk vakje in characters.png (telt vanaf 0, rij voor rij).
      lopen: de loopbeelden na elkaar; vallen/duw zijn optioneel (anders springen/lopen).
-     duwen: true = kan een duwblok (de kliko) verschuiven. sprong: kracht (hoger = hoger springen). */
+     duwen: true = kan een duwblok (de kliko) verschuiven. snoeien: true = kan de heggenzaag gebruiken.
+     sprong: kracht (hoger = hoger springen). kan: tekst die even verschijnt bij wisselen (Q). */
   figuren: {
-    Opa: { staan: 0, lopen: [1, 2], springen: 3, sprong: 6.2, duwen: true,  kan: 'OPA KAN DUWEN' },
-    Oma: { staan: 4, lopen: [5, 6], springen: 7, sprong: 7.3, duwen: false, kan: 'OMA SPRINGT HOGER' },
+    Opa: { staan: 0, lopen: [1, 2], springen: 3, sprong: 6.2, duwen: true,  snoeien: true,  kan: 'OPA KAN DUWEN EN SNOEIEN' },
+    Oma: { staan: 4, lopen: [5, 6], springen: 7, sprong: 7.3, duwen: false, snoeien: false, kan: 'OMA SPRINGT HOGER' },
     stap: 16,                // elke zoveel pixels lopen het volgende loopbeeld (hoger = rustiger benen)
     // waar staat de linkerbovenhoek van het vakje (24x40) ten opzichte van de botsdoos (12x32)?
     verschuiving: [-6, -5]
@@ -48,7 +49,7 @@ export const SPEL = {
     sprong:   'assets/audio/sprong.wav',
     oppakken: 'assets/audio/oppakken.wav',
     powerup:  'assets/audio/powerup.wav',
-    au:       'assets/audio/au.wav',
+    au:       'assets/audio/au.wav', 
     plons:    'assets/audio/plons.wav',
     wissel:   'assets/audio/wissel.wav',
     vlag:     'assets/audio/vlag.wav',
@@ -60,7 +61,8 @@ export const SPEL = {
     koffie_3: 'assets/audio/koffie_3.wav',     // robotstem: "Lekbakje legen!"
     koffie_4: 'assets/audio/koffie_4.wav',    // robotstem: "Koffieprut bakje is vol!"
     koffie_5: 'assets/audio/koffie_5.wav',    // robotstem: "Lekbakje legen!"
-    duwen:    'assets/audio/duwen.wav'        // Opa duwt de kliko (gemaakt met tools/maak_geluiden.mjs)
+    duwen:    'assets/audio/duwen.wav',       // Opa duwt de kliko (gemaakt met tools/maak_geluiden.mjs)
+    snoeien:  'assets/audio/snoeien.wav'      // Opa snoeit de heg met de heggenzaag
   },
   volumeStart: { muziek: 60, geluid: 80, stem: 90 },   // procenten
 
@@ -83,8 +85,8 @@ export const SPEL = {
   /* ---------- Voorwerpen ----------
      vakje = positie in objects.png. Teksten zijn nog voorbeeldtekst: vul eigen herinneringen in. */
   voorwerpen: {
-    floppy:     { vakje: 0, punten: 30, naam: 'DE FLOPPY',          afbeelding: 'assets/herinneringen/floppy.png',          tekst: 'Voorbeeldtekst: hier komt een herinnering bij de floppy. Vervang deze tekst door jullie eigen verhaal.' },
-    houten_speelbal: { vakje: 1, punten: 50, naam: 'DE HOUTEN SPEELBAL', afbeelding: 'assets/herinneringen/houten_speelbal.png', tekst: 'Voorbeeldtekst: het voorleesboek van Henk Koesveld, avonturen in de middeleeuwen. Vervang deze tekst door jullie eigen verhaal.' },
+    floppy:     { vakje: 0, punten: 30, naam: 'DE FLOPPY',          afbeelding: 'assets/herinneringen/floppy.png',          tekst: "Het bekende 'Opslaan' icoon. Het staat hier symbool voor Papa zijn affiniteit met IT en de vele digitale gadgets die door de jaren heen voorbij kwamen."},
+    houten_speelbal: { vakje: 1, punten: 50, naam: 'DE HOUTEN SPEELBAL', afbeelding: 'assets/herinneringen/houten_speelbal.png', tekst: "Mama las ons iedere zondagmiddag voor, om 5 uur bij de thee, voor we naar de kerk gingen. Hier hebben we 'De Houten Speelbal' van Henk Koesveld, een van de favorieten!" },
     hara:       { vakje: 2, punten: 30, naam: 'HA-RA',              afbeelding: 'assets/herinneringen/hara.png',            tekst: 'Voorbeeldtekst: Hans Raab, het schoonmaakmiddel van Ha-Ra. Vervang deze tekst door jullie eigen verhaal.' },
     rc_sproul:  { vakje: 3, punten: 30, naam: 'RC SPROUL',          afbeelding: 'assets/herinneringen/rc_sproul.png',       tekst: 'Voorbeeldtekst: The Righteous Shall Live by Faith (Romans) van RC Sproul. Vervang deze tekst door jullie eigen verhaal.' },
     molentje:   { vakje: 10, punten: 30, naam: 'HET MOLENTJE',      afbeelding: 'assets/herinneringen/molentje.png',        tekst: "Voorbeeldtekst: mama's hakmolen voor in de keuken. Vervang deze tekst door jullie eigen verhaal." },
@@ -136,7 +138,8 @@ export const SPEL = {
     hoog:      'HOOG DAAR... MET DE ZWEVENDE PLANKEN KOM JE BOVENIN.',
     zoeken:    'ZOEK GOED: SOMMIGE HERINNERINGEN LIGGEN HOOG OF VERSTOPT.',
     capsule_dicht: 'DE TIJDCAPSULE IS NOG DICHT: NOG {N} HERINNERING(EN) TE VINDEN!',
-    snoeien_hier: 'GA VLAK BIJ EEN TE HOGE HEG STAAN OM TE SNOEIEN.'
+    snoeien_hier: 'GA VLAK BIJ EEN TE HOGE HEG STAAN OM TE SNOEIEN.',
+    alleen_opa:   'ALLEEN OPA KAN SNOEIEN. WISSEL MET Q.'
   },
 
   /* ---------- Duwblokken (alleen wie 'duwen: true' heeft, kan ze verschuiven) ----------

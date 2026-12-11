@@ -189,6 +189,20 @@ function bouwSpel(level, geluidAanwezig) {
   const SNOEIHEGGEN = OBJ.filter(o => o.type === 'snoeiheg').map(o => ({
     x0: Math.round(o.x / T), x1: Math.round((o.x + o.width) / T) - 1, y0: Math.round(o.y / T), y1: Math.round((o.y + o.height) / T) - 1,
     laag: prop(o, 'laag', 2), gesnoeid: false }));
+  /* Snoeien verandert de tegels zelf. Daarom bewaren we de heg zoals hij in het level staat
+     en zetten hem bij elk nieuw spel (R, of opnieuw na de capsule) weer terug. */
+  const HEG_ORIGINEEL = SNOEIHEGGEN.map(h => {
+    const cellen = [];
+    for (let y = h.y0; y <= h.y1; y++) for (let x = h.x0; x <= h.x1; x++) { const i = y * MW + x; cellen.push({ i, soort: SOORT[i], lagen: TEKENLAGEN.map(l => l.data[i]) }); }
+    return cellen;
+  });
+  function herstelHeggen() {
+    SNOEIHEGGEN.forEach((h, n) => {
+      if (!h.gesnoeid) return;
+      HEG_ORIGINEEL[n].forEach(c => { SOORT[c.i] = c.soort; TEKENLAGEN.forEach((l, k) => { l.data[c.i] = c.lagen[k]; }); });
+      h.gesnoeid = false;
+    });
+  }
   const HINTS = OBJ.filter(o => o.type === 'hint' && CFG.hints && CFG.hints[o.name]).map(o => ({ ...voet(o), tekst: CFG.hints[o.name] }));
 
   /* ---- geluid ---- */
@@ -222,6 +236,7 @@ function bouwSpel(level, geluidAanwezig) {
   let S, tijd = 0;   // S = spelstatus van het huidige spel; tijd telt beelden (voor knipperen)
   let wereld = null;  // ouder-object van alles wat in de spelwereld staat (pauzeert bij pop-ups)
   function nieuwSpel() {
+    herstelHeggen();   // gesnoeide heg uit een vorig spel weer hoog
     const ko = OBJ.find(o => o.name === 'koffiemachine'), me = OBJ.find(o => o.name === 'meeuw');
     S = {
       t: 0, wie: 'Opa', harten: CFG.levens, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
@@ -783,7 +798,10 @@ function bouwSpel(level, geluidAanwezig) {
   const EFFECTEN = {
     snelheid: () => { S.boost = 900; speel('powerup'); vonk(S.p.x + 6, S.p.y + 10, '#ffc53a', 14); return true; },
     leven:    () => { if (S.harten >= CFG.levens) return false; S.harten++; speel('powerup'); vonk(S.p.x + 6, S.p.y + 6, '#ff3b5c', 12); return true; },
-    snoeien:  () => { const h = bijHeg(S.p); if (!h) { toonHint('snoeien_hier'); return false; } snoei(h); return true; }
+    snoeien:  () => {
+      if (!F[S.wie].snoeien) { toonHint('alleen_opa'); return false; }   // alleen wie 'snoeien: true' heeft (Opa)
+      const h = bijHeg(S.p); if (!h) { toonHint('snoeien_hier'); return false; } snoei(h); return true;
+    }
   };
   /* staat de speler bij een te hoge heg die nog niet gesnoeid is? (tot 2 tegels ervoor of erna, voeten op heghoogte) */
   function bijHeg(p) {
@@ -816,6 +834,19 @@ function bouwSpel(level, geluidAanwezig) {
   /* ---- pop-ups (tas, voorwerp bekijken, menu): één fixed-object dat tekent ---- */
   /* de tas: alleen voorwerpen die ook in config.voorwerpen staan (weggehaalde voorwerpen vallen vanzelf weg) */
   const TAS_KOL = 6, TASLIJST = () => CFG.tas.filter(id => CFG.voorwerpen[id]);
+  /* al eens gevonden? (dan kun je hem bekijken, ook als hij op is, zoals een opgedronken Rivella) */
+  const bekend = id => S.tas[id] > 0 || !!S.gezien[id];
+  /* Testmodus voor de teksten: open het spel met ?tas achter het adres (http://localhost:5173/?tas).
+     Dan sla je het titelscherm over, zit van elk voorwerp er één in de tas en staat de tas meteen open. */
+  const TEST_TAS = new URLSearchParams(location.search).has('tas');
+  function vulTasVoorTest() {
+    TASLIJST().forEach(id => {
+      S.tas[id] = 1; S.gezien[id] = true;
+      const leeg = S.balk.indexOf(null);
+      if (CFG.voorwerpen[id].bruikbaar && leeg >= 0 && !S.balk.includes(id)) S.balk[leeg] = id;
+    });
+    S.popup = { soort: 'tas', keus: 0, t: 0 };
+  }
   function grootIcoon(id, cx, cy, sc) { plaatje('voorwerpen', CFG.voorwerpen[id].vakje, cx - 16 * sc, cy - 16 * sc, { width: 32 * sc, height: 32 * sc }); }
   function tekenPopup() {
     const m = S.popup; if (!m) return; m.t++;
@@ -839,28 +870,28 @@ function bouwSpel(level, geluidAanwezig) {
       const ny = naast ? y + 24 : y + 104, nsc = tekstBreedte(info.naam, 2) <= tw ? 2 : 1;
       tekstM(info.naam, tcx, ny, '#ffffff', nsc);
       afbreken(info.tekst, tw, 1).forEach((l, i) => tekstM(l, tcx, ny + 26 + i * 12, '#cfe6ff', 1));
-      if (info.bruikbaar) tekstM(naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK', tcx, y + h - 30, '#ffd23f', 1);
+      if (info.bruikbaar && S.tas[m.id] > 0) tekstM(naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK', tcx, y + h - 30, '#ffd23f', 1);
       else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
       if (m.t > 25) tekstM('SPATIE = DOOR', tcx, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
       /* raster: TAS_KOL vakjes per rij, maximaal 3 rijen in beeld (schuift mee bij meer voorwerpen) */
       const lijst = TASLIJST(), rijen = Math.ceil(lijst.length / TAS_KOL), zicht = Math.min(3, rijen);
       const eersteRij = Math.max(0, Math.min(rijen - zicht, Math.floor(m.keus / TAS_KOL) - 1));
-      const w = 380, h = 36 + zicht * 50 + 84, x = (W - w) / 2, y = Math.round((H - h) / 2);
+      const w = 380, h = 36 + zicht * 50 + 58, x = (W - w) / 2, y = Math.round((H - h) / 2);
       paneel(x, y, w, h); tekstM('TAS', W / 2, y + 8, '#ffd23f', 2);
       const kol = Math.min(TAS_KOL, lijst.length), x0 = Math.round(W / 2 - (kol * 54 - 6) / 2);
       lijst.forEach((id, i) => {
         const rij = Math.floor(i / TAS_KOL) - eersteRij; if (rij < 0 || rij >= zicht) return;
         const sx = x0 + (i % TAS_KOL) * 54, sy = y + 32 + rij * 50, n = S.tas[id] || 0, kies = i === m.keus;
         blok(sx - 2, sy - 2, 52, 48, kies ? '#ffd23f' : OUT); blok(sx, sy, 48, 44, kies ? '#3a4290' : '#2c3478');
-        if (n > 0) { grootIcoon(id, sx + 24, sy + 18, 1); tekstM('X' + n, sx + 24, sy + 34, '#ffffff', 1); } else tekstM('?', sx + 24, sy + 14, '#5a62a8', 2);
+        if (bekend(id)) { grootIcoon(id, sx + 24, sy + 18, 1); tekstM('X' + n, sx + 24, sy + 34, '#ffffff', 1); } else tekstM('?', sx + 24, sy + 14, '#5a62a8', 2);
       });
       if (eersteRij > 0) tekstM('...', W / 2 + 120, y + 10, '#ffd23f', 1);                       // er zijn rijen boven
       if (eersteRij + zicht < rijen) tekstM('...', W / 2 + 120, y + 32 + zicht * 50 - 8, '#ffd23f', 1);   // en eronder
-      const id = lijst[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id], ty = y + 36 + zicht * 50;
-      tekstM(n > 0 ? info.naam : 'NOG NIET GEVONDEN', W / 2, ty, n > 0 ? '#ffffff' : '#8a92d8', 2);
-      if (n > 0) afbreken(info.tekst, w - 32, 1).slice(0, 3).forEach((l, i) => tekstM(l, W / 2, ty + 22 + i * 11, '#cfe6ff', 1));
-      tekstM(info.bruikbaar && n > 0 ? 'ENTER = GEBRUIK' : n > 0 ? 'ENTER = BEKIJK' : '', W / 2, y + h - 26, '#ffd23f', 1);
+      /* onder de vakjes alleen de naam; de herinneringstekst staat in het BEKIJK-venster (ENTER) */
+      const id = lijst[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id], ty = y + 36 + zicht * 50, ok = bekend(id);
+      tekstM(ok ? info.naam : 'NOG NIET GEVONDEN', W / 2, ty, ok ? '#ffffff' : '#8a92d8', 2);
+      tekstM(!ok ? '' : info.bruikbaar && n > 0 ? 'ENTER = BEKIJK   E = GEBRUIK' : 'ENTER = BEKIJK', W / 2, y + h - 26, '#ffd23f', 1);
       tekstM('PIJLTJES = KIEZEN   I = SLUITEN', W / 2, y + h - 14, '#ffffff', 1);
     } else if (m.soort === 'menu') {
       const x = 100, y = 26, w = 280, h = 218; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
@@ -908,7 +939,9 @@ function bouwSpel(level, geluidAanwezig) {
   function invoerPopup() {
     const m = S.popup;
     if (m.soort === 'vondst') {
-      if (m.t > 25 && (druk('bevestig') || druk('gebruik') || druk('terug'))) { S.popup = m.terug || null; springDruk = false; }
+      // E bij een bruikbaar voorwerp: tas dicht en gebruiken (lukt het niet, dan zie je de hint in het spel)
+      if (druk('gebruik') && CFG.voorwerpen[m.id].bruikbaar && S.tas[m.id] > 0) { sluitPopup(); gebruik(m.id); }
+      else if (m.t > 25 && (druk('bevestig') || druk('gebruik') || druk('terug'))) { S.popup = m.terug || null; springDruk = false; }
       return;
     }
     if (m.soort === 'tas') {
@@ -919,10 +952,12 @@ function bouwSpel(level, geluidAanwezig) {
         if (Math.abs(stap) === 1) m.keus = (nieuw + n) % n; else if (nieuw >= 0 && nieuw < n) m.keus = nieuw;
         speel('menu');
       }
-      else if (druk('bevestig') || druk('gebruik')) {
-        const id = TASLIJST()[m.keus], info = CFG.voorwerpen[id]; if (!id || !(S.tas[id] > 0)) return;
-        if (info.bruikbaar) { if (gebruik(id)) sluitPopup(); }
-        else S.popup = { soort: 'vondst', id, t: 30, terug: m };
+      else if (druk('bevestig')) {   // ENTER/SPATIE = bekijken, voor elk gevonden voorwerp
+        const id = TASLIJST()[m.keus]; if (id && bekend(id)) S.popup = { soort: 'vondst', id, t: 30, terug: m };
+      }
+      else if (druk('gebruik')) {    // E = gebruiken: tas dicht, dan gebruiken (lukt het niet, dan zie je de hint)
+        const id = TASLIJST()[m.keus], info = CFG.voorwerpen[id];
+        if (id && info.bruikbaar && S.tas[id] > 0) { sluitPopup(); gebruik(id); }
       }
       return;
     }
@@ -990,6 +1025,7 @@ function bouwSpel(level, geluidAanwezig) {
 
   scene('spel', () => {
     nieuwSpel(); springDruk = false;
+    if (TEST_TAS) vulTasVoorTest();
     const stappen = vasteStappen(stap);
     add([{
       update() {
@@ -1018,7 +1054,7 @@ function bouwSpel(level, geluidAanwezig) {
     add([fixed(), z(150), { draw() { tekenEinde(); } }]);
   });
 
-  go('titel');
+  go(TEST_TAS ? 'spel' : 'titel');
   window.__spel = () => ({ S, scene: getSceneName() });   // handig bij testen in de console
 }
 
