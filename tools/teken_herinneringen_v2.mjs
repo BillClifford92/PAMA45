@@ -273,6 +273,19 @@ const KRUIDVAT = [
   KLAAR.makita = im;
 }
 
+/* =====================================================================
+   STEKKERDOOSJE: witte stekkerdoos (schuin, met snoer en stekker), afgeleid van de foto, 108x108
+   ===================================================================== */
+{
+  const im = omzetten(bijsnijden(lees(BRON + 'Stekkerdoosje.png'), 2), 'stekkerdoosje', 108, 108, false);
+  vereenvoudig(im, [
+    '#ffffff', '#eef1f5', '#dde1e8', '#c4c9d2', '#a6acb8', '#868c9a', '#5e6472',   // wit plastic van licht naar schaduw
+    '#e02838', '#b01828', '#7a1020', '#ff7a88',                                   // rode schakelaar en rode puntjes
+    '#3a2a30', '#9aa0aa', OUT                                                     // rand van de schakelaar, metaal
+  ], undefined, 1);
+  KLAAR.stekkerdoosje = im;
+}
+
 /* ---------- wegschrijven en vergelijken met voorstel 1 ---------- */
 const V1 = 'tools/uitvoer/herinneringen/';
 const rijen = Object.entries(KLAAR).map(([naam, im]) => [existsSync(V1 + naam + '.png') ? lees(V1 + naam + '.png') : null, im, naam]);

@@ -833,12 +833,15 @@ function bouwSpel(level, geluidAanwezig) {
 
   /* ---- pop-ups (tas, voorwerp bekijken, menu): één fixed-object dat tekent ---- */
   /* de tas: alleen voorwerpen die ook in config.voorwerpen staan (weggehaalde voorwerpen vallen vanzelf weg) */
-  const TAS_KOL = 6, TASLIJST = () => CFG.tas.filter(id => CFG.voorwerpen[id]);
+  const TEST_TAS = new URLSearchParams(location.search).has('tas');   // testmodus, zie vulTasVoorTest()
+  /* in de testmodus (?tas) ook voorwerpen die nog niet in 'tas' staan (nieuw getekend, nog niet in het level) */
+  const TAS_KOL = 6, TASLIJST = () => TEST_TAS
+    ? [...CFG.tas, ...Object.keys(CFG.voorwerpen).filter(id => !CFG.tas.includes(id) && !CFG.voorwerpen[id].powerup)].filter(id => CFG.voorwerpen[id])
+    : CFG.tas.filter(id => CFG.voorwerpen[id]);
   /* al eens gevonden? (dan kun je hem bekijken, ook als hij op is, zoals een opgedronken Rivella) */
   const bekend = id => S.tas[id] > 0 || !!S.gezien[id];
   /* Testmodus voor de teksten: open het spel met ?tas achter het adres (http://localhost:5173/?tas).
      Dan sla je het titelscherm over, zit van elk voorwerp er één in de tas en staat de tas meteen open. */
-  const TEST_TAS = new URLSearchParams(location.search).has('tas');
   function vulTasVoorTest() {
     TASLIJST().forEach(id => {
       S.tas[id] = 1; S.gezien[id] = true;

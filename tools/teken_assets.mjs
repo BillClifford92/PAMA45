@@ -655,6 +655,32 @@ const ICONEN = [
       '.tttttt.kvvvkkVggggggggggggggk',
       '.......vvvvvvvvv.g..g..g..g...',
       '........vvvvvvv...............'
+    ] },
+  { vakje: 15, naam: 'stekkerdoosje',   // witte stekkerdoos met 4 contacten en rode schakelaar, snoer met stekker erboven
+    kleuren: { W: '#ffffff', w: '#e6e9ef', g: '#bcc2cc', s: '#8a90a0', c: '#9aa0aa', P: '#c8ced8', k: '#e02838',
+               r: '#3a2a30', R: '#e02838', p: '#ff7a88' },
+    kaart: [
+      '..wWWWWg......................',
+      'PPWWWWWWg.....................',
+      '..wWWWWWgwwwwwwwwwwwwwwwwww...',
+      '..wWWWWWggggggggggggggggggwg..',
+      'PPwwwwwwg.................wwg.',
+      '..gggggg...................wg.',
+      '...........................wg.',
+      '...........................wg.',
+      '...........................wg.',
+      '..........................wwg.',
+      'wWWWWWWWWWWWWWWWWWWWWWWWWWWWWg',
+      'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwg',
+      'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwg',
+      'wwssswwwssswwwssswwwssswwrrrrg',
+      'wsgcgswsgcgswsgcgswsgcgswrpRrg',
+      'wskgkswskgkswskgkswskgkswrRRrg',
+      'wsgggswsgggswsgggswsgggswrRRrg',
+      'wwssswwwssswwwssswwwssswwrrrrg',
+      'wwwwwwwwwwwwwwwwwwwwwwwwwwwwwg',
+      'gggggggggggggggggggggggggggggs',
+      'ssssssssssssssssssssssssssssss'
     ] }
 ];
 // bestaand blad overnemen; is er een vakje voorbij de onderste rij, dan komt er een rij bij (config.js: 'cellen' aanpassen)
