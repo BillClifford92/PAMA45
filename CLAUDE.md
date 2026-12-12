@@ -53,7 +53,7 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 ## Telefoon en tablet (aanraakmodus)
 - Alleen aan bij `pointer: coarse` of een echte aanraking; uit bij een toets of controllerknop. Zonder aanraakscherm: geen knoppen, hele schaal, gewone teksten.
 - Aan: `<body class="aanraak">`, spel zo groot mogelijk (gebroken schaal mag) tussen twee zijbalken met knoppen: links pijlen naast elkaar, rechts één kolom (springen, gebruiken, wissel); grootte `knopGrootte` in config.js (HTML-laag `#knoppen` in index.html,
-  plaatje `sprites/knoppen.png`, vakjes 24x24: 0 links, 1 rechts, 2 springen, 3 gebruiken, 4 wissel, 5 tas, 6 menu; rij 1 = ingedrukt).
+  plaatje `sprites/knoppen.png`, vakjes 24x24: 0 links, 1 rechts, 2 springen, 3 gebruiken, 4 wissel, 5 tas (oud, ongebruikt), 6 menu, 7 blauwe krat; rij 1 = ingedrukt).
   Links/rechts/springen groen met dezelfde pijl, gebruiken geel. Geen omhoog/omlaag: in menu en tas tik je (1e tik kiezen, 2e tik openen; schuif en aan/uit meteen), van een steiger loop je af.
 - Knoppen geven dezelfde acties als het toetsenbord (`KNOP_ACTIES` in main.js; `knopVast()`/`druk()` lezen ook `AANRAAK`). Tik op het canvas = `AANRAAK.tik` in spelpixels.
 - Teksten op een aanraakscherm: `hulpregelsAanraak` en `aanraakTeksten` in config.js (hulpje `tt()`). Staande telefoon: `sprites/draai.png`.
@@ -75,7 +75,11 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
   Bij een te hoge heg (object `snoeiheg`) E drukken: de heg wordt `laag` (2) tegels hoog,
   zodat Opa en Oma erover kunnen. Bij elk nieuw spel staat de heg weer hoog (`herstelHeggen`). Bij de heg bewust GEEN hint (ook niet de te_hoog-melding); alleen `snoeien_hier` als je E drukt waar geen heg is. Geluid `snoeien.wav`.
 - **Spronghoogte:** Opa ca. 3,5 tegels, Oma ca. 5, Oma met Rivella ca. 6. Een snoeiheg is daarom 8 tegels hoog.
-- **Tas:** in het overzicht alleen de naam, geen herinneringstekst. ENTER = BEKIJK voor elk gevonden voorwerp (ook bruikbare),
+- **De Blauwe Krat (= de tas):** in het spel heet de tas "DE BLAUWE KRAT" (blauwe AH-klapkrat van papa en mama). Voorwerp
+  `blauwe_krat` (`krat: true`, objects.png vakje 18) ligt vlak na de start. Zonder krat kun je niets oppakken en niet openen
+  (melding `geen_krat`); bij oppakken één keer het BEKIJK-kader met uitleg, daarna verschijnt de kratknop (telefoon).
+  De krat zelf staat niet in `tas` en telt niet als herinnering. Interne namen (`S.tas`, actie `tas`) zijn gebleven.
+- **Tas/krat-venster:** in het overzicht alleen de naam, geen herinneringstekst. ENTER = BEKIJK voor elk gevonden voorwerp (ook bruikbare),
   E = gebruiken (tas gaat dicht). Testmodus: `?tas` achter het adres = tas meteen open met alles erin.
 - **Eindscherm:** eerst rustig de tas bekijken (I of tasknop; in de tas ENTER = bekijken, ESC/I = dicht). Nieuw spel alleen met
   ENTER/SPATIE (springknop op de telefoon) op het eindscherm zelf, na 1,5 s; tikken, R en andere toetsen doen daar niets. Na de capsule niets meer gebruiken.

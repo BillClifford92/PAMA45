@@ -286,6 +286,20 @@ const KRUIDVAT = [
   KLAAR.stekkerdoosje = im;
 }
 
+/* =====================================================================
+   DE BLAUWE KRAT: blauwe AH-klapkrat, afgeleid van de foto (Blauwe Krat_1), 120x90,
+   zonder logo (op het icoon in het spel staat het AH-logo wel).
+   ===================================================================== */
+{
+  const W_ = 120, H_ = 90;
+  const im = omzetten(bijsnijden(lees(BRON + 'Blauwe Krat_1.png'), 2), 'blauwe_krat', W_, H_, false);
+  vereenvoudig(im, [
+    '#0e2a52', '#1a4a8a', '#2a70c0', '#3f8fe0', '#6cb4ee', '#b8dcf8', OUT   // gat, schaduw, blauw van donker naar licht
+  ], undefined, 2);
+  // geen AH-logo erop: rechte letters passen niet bij het perspectief van de krat (het icoon heeft het logo wel)
+  KLAAR.blauwe_krat = im;
+}
+
 /* ---------- wegschrijven en vergelijken met voorstel 1 ---------- */
 const V1 = 'tools/uitvoer/herinneringen/';
 const rijen = Object.entries(KLAAR).map(([naam, im]) => [existsSync(V1 + naam + '.png') ? lees(V1 + naam + '.png') : null, im, naam]);

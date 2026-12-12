@@ -115,12 +115,12 @@ function maakAanraakKnoppen(canvas) {
 /* Knoppen neerzetten (k = grootte in css-pixels). Links: pijl links en rechts naast elkaar. Rechts: één kolom met
    springen onderaan, gebruiken erboven en wissel daarboven, zodat de rechter zijbalk smal blijft. Menu en tas klein bovenin.
    Geeft de breedte van de linker en rechter zijbalk terug. (Een camera-uitsparing zit midden aan de rand, niet in de hoeken.) */
-const KNOP_MARGE = 8, KNOP_TUSSEN = 6;
+const KNOP_MARGE = 8, KNOP_TUSSEN = 6, KNOP_KOLOMMEN = 8;   // knoppen.png: 8 vakjes naast elkaar (7 = blauwe krat)
 function zetKnoppen(k) {
   const plek = { links: ['l', 0, 0], rechts: ['l', 1, 0], springen: ['r', 0, 0], gebruiken: ['r', 0, 1], wissel: ['r', 0, 2] };
   document.querySelectorAll('#knoppen [data-knop]').forEach(el => {
     const naam = el.dataset.knop, vak = +el.dataset.vak, klein = naam === 'tas' || naam === 'menu', g = klein ? Math.round(k * 0.75) : k;
-    Object.assign(el.style, { width: g + 'px', height: g + 'px', backgroundSize: (g * 7) + 'px ' + (g * 2) + 'px',
+    Object.assign(el.style, { width: g + 'px', height: g + 'px', backgroundSize: (g * KNOP_KOLOMMEN) + 'px ' + (g * 2) + 'px',
       backgroundPositionX: (-vak * g) + 'px', left: '', right: '', top: '', bottom: '' });
     el.style.setProperty('--g', g + 'px');   // ingedrukt (klasse 'in'): onderste rij, zie index.html
     if (klein) { el.style.top = KNOP_MARGE + 'px'; el.style[naam === 'menu' ? 'left' : 'right'] = KNOP_MARGE + 'px'; return; }
@@ -324,7 +324,7 @@ function bouwSpel(level, geluidAanwezig) {
     herstelHeggen();   // gesnoeide heg uit een vorig spel weer hoog
     const ko = OBJ.find(o => o.name === 'koffiemachine'), me = OBJ.find(o => o.name === 'meeuw');
     S = {
-      t: 0, wie: 'Opa', sterren: CFG.sterren, bonus: 0, punten: 0, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
+      t: 0, wie: 'Opa', sterren: CFG.sterren, bonus: 0, punten: 0, krat: false, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
       vlag: { x: START_V.x, y: START_V.y - PH },
       p: { x: START_V.x, y: START_V.y - PH, vx: 0, vy: 0, kant: 1, op: true, coy: 0, buf: 0, onkw: 0, door: 0, rit: null, afstand: 0 },
       camY: Math.max(0, LH - H), volg: null,
@@ -710,7 +710,14 @@ function bouwSpel(level, geluidAanwezig) {
   /* Oppakken: punten, tas en snelbalk bijwerken; geen pop-up (bekijken kan in de tas met I). */
   function pakOp(obj) {
     const it = obj.it; if (it.weg || obj.plop >= 0 || !leeft()) return;
-    const info = CFG.voorwerpen[it.id]; it.weg = true; S.punten += info.punten;
+    const info = CFG.voorwerpen[it.id];
+    if (!S.krat && !info.krat) return;   // zonder de blauwe krat kun je nog niets verzamelen
+    it.weg = true; S.punten += info.punten;
+    if (info.krat) {   // de blauwe krat: één keer het uitleg-kader, daarna kun je verzamelen en bekijken
+      S.krat = true; S.melding = null; speel('oppakken'); vonk(it.x, it.y, '#6cb4ee', 14); obj.plop = 0;
+      S.popup = { soort: 'vondst', id: it.id, t: 0 }; stilStem();
+      return;
+    }
     if (isHerinnering(it.id)) S.gevonden++;
     if (info.powerup) S.sterren = Math.min(CFG.sterren, S.sterren + 1); else S.tas[it.id] = (S.tas[it.id] || 0) + 1;
     if (info.bruikbaar && !S.balk.includes(it.id)) { const leeg = S.balk.indexOf(null); if (leeg >= 0) { S.balk[leeg] = it.id; if (!S.balk[S.keus]) { S.keus = leeg; } S.keusT = S.t; } }
@@ -928,7 +935,7 @@ function bouwSpel(level, geluidAanwezig) {
   const TEST_TAS = new URLSearchParams(location.search).has('tas');   // testmodus, zie vulTasVoorTest()
   /* in de testmodus (?tas) ook voorwerpen die nog niet in 'tas' staan (nieuw getekend, nog niet in het level) */
   const TAS_KOL = 6, TASLIJST = () => TEST_TAS
-    ? [...CFG.tas, ...Object.keys(CFG.voorwerpen).filter(id => !CFG.tas.includes(id) && !CFG.voorwerpen[id].powerup)].filter(id => CFG.voorwerpen[id])
+    ? [...CFG.tas, ...Object.keys(CFG.voorwerpen).filter(id => !CFG.tas.includes(id) && !CFG.voorwerpen[id].powerup && !CFG.voorwerpen[id].krat)].filter(id => CFG.voorwerpen[id])
     : CFG.tas.filter(id => CFG.voorwerpen[id]);
   /* al eens gevonden? (dan kun je hem bekijken, ook als hij op is, zoals een opgedronken Rivella) */
   const bekend = id => S.tas[id] > 0 || !!S.gezien[id];
@@ -936,7 +943,7 @@ function bouwSpel(level, geluidAanwezig) {
      Dan sla je het titelscherm over, zit van elk voorwerp er één in de tas en staat de tas meteen open. */
   function vulTasVoorTest() {
     TASLIJST().forEach(id => {
-      S.tas[id] = 1; S.gezien[id] = true;
+      S.tas[id] = 1; S.gezien[id] = true; S.krat = true;
       const leeg = S.balk.indexOf(null);
       if (CFG.voorwerpen[id].bruikbaar && leeg >= 0 && !S.balk.includes(id)) S.balk[leeg] = id;
     });
@@ -977,12 +984,13 @@ function bouwSpel(level, geluidAanwezig) {
       tekstM(info.naam, tcx, ny, '#ffffff', nsc);
       afbreken(info.tekst, tw, 1).forEach((l, i) => tekstM(l, tcx, ny + 26 + i * 12, '#cfe6ff', 1));
       if (info.bruikbaar && S.tas[m.id] > 0 && !S.klaar) tekstM(tt('snelbalk', naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK'), tcx, y + h - 30, '#ffd23f', 1);
-      else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
+      else if (info.krat) tekstM(tt('kratOpen', 'I = OPEN DE KRAT'), tcx, y + h - 30, '#ffd23f', 1);
+      else if (!info.powerup) tekstM('IN DE KRAT: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
       if (m.t > 25) tekstM(tt('door', 'SPATIE = DOOR'), tcx, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
       /* raster: TAS_KOL vakjes per rij, maximaal 3 rijen in beeld (schuift mee bij meer voorwerpen) */
       const { lijst, rijen, zicht, eersteRij, w, h, x, y, vak } = tasIndeling(m);
-      paneel(x, y, w, h); tekstM('TAS', W / 2, y + 8, '#ffd23f', 2);
+      paneel(x, y, w, h); tekstM('DE BLAUWE KRAT', W / 2, y + 8, '#ffd23f', 2);
       lijst.forEach((id, i) => {
         const { sx, sy, zichtbaar } = vak(i); if (!zichtbaar) return;
         const n = S.tas[id] || 0, kies = i === m.keus;
@@ -1116,7 +1124,7 @@ function bouwSpel(level, geluidAanwezig) {
       if (t.y < 5 + VAK + 4 && i >= 0 && i < n) kiesVak(i);
     }
     if (druk('menu')) { S.popup = { soort: 'menu', keus: 0, t: 0 }; stilStem(); return; }
-    if (druk('tas') && !S.klaar) { S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); return; }
+    if (druk('tas') && !S.klaar) { if (!S.krat) { toonHint('geen_krat'); return; } S.popup = { soort: 'tas', keus: 0, t: 0 }; stilStem(); return; }
     if (druk('springen')) springDruk = true;
     if (druk('wissel')) wissel();
     if (!S.klaar) {
@@ -1135,7 +1143,11 @@ function bouwSpel(level, geluidAanwezig) {
      events; go() ruimt die van de vorige scene op. De muziek loopt gewoon door.
      Het besturingsobject wordt als eerste toegevoegd, zodat de fysica elk beeld
      vóór de figuren en de camera wordt bijgewerkt. */
-  function elkBeeld() { tijd++; aanraakBeeld(); if (tijd % 30 === 0) pasSchermAan(); }
+  function elkBeeld() {
+    tijd++; aanraakBeeld(); if (tijd % 30 === 0) pasSchermAan();
+    const geen = !S.krat; if (geen !== geenKrat) { geenKrat = geen; document.body.classList.toggle('geenkrat', geen); }   // kratknop pas na de krat
+  }
+  let geenKrat = null;
   /* Vaste stap van 60 per seconde, los van de beeldsnelheid van de monitor. */
   function vasteStappen(lus) {
     let acc = 0;

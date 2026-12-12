@@ -27,10 +27,11 @@
            image-rendering: pixelated; }
   body.aanraak.staand #draai { display: block; }
   /* knoppen op het scherm (alleen in aanraakmodus, niet op het titelscherm). Plaatje: assets/sprites/knoppen.png,
-     vakjes van 24x24 (rij 0 normaal, rij 1 ingedrukt); grootte en plek zet main.js (pasSchermAan) */
+     vakjes van 24x24 (rij 0 normaal, rij 1 ingedrukt; vakje 7 = blauwe krat); grootte en plek zet main.js (pasSchermAan) */
   #knoppen { display: none; position: fixed; inset: 0; z-index: 5; pointer-events: none; }
   body.aanraak #knoppen { display: block; }
   body.titel #knoppen { display: none; }
+  body.geenkrat #knoppen [data-knop="tas"] { display: none; }   /* kratknop pas als je de blauwe krat hebt */
   #knoppen [data-knop] { position: absolute; pointer-events: auto; touch-action: none; background-repeat: no-repeat; image-rendering: pixelated;
                          background-position-y: 0; }
   #knoppen [data-knop].in { background-position-y: calc(var(--g) * -1); }
@@ -42,7 +43,7 @@
 <div id="knoppen">
   <div data-knop="links" data-vak="0"></div><div data-knop="rechts" data-vak="1"></div>
   <div data-knop="springen" data-vak="2"></div><div data-knop="gebruiken" data-vak="3"></div><div data-knop="wissel" data-vak="4"></div>
-  <div data-knop="tas" data-vak="5"></div><div data-knop="menu" data-vak="6"></div>
+  <div data-knop="tas" data-vak="7"></div><div data-knop="menu" data-vak="6"></div>
 </div>
 <div id="melding" hidden></div>
 

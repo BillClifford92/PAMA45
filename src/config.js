@@ -85,6 +85,9 @@ export const SPEL = {
   /* ---------- Voorwerpen ----------
      vakje = positie in objects.png. Teksten zijn nog voorbeeldtekst: vul eigen herinneringen in. */
   voorwerpen: {
+    // de blauwe krat (krat: true) ligt vlak na de start: pas daarna kun je voorwerpen verzamelen en bekijken (I of de kratknop)
+    blauwe_krat: { vakje: 18, punten: 0, naam: 'DE BLAUWE KRAT', afbeelding: 'assets/herinneringen/blauwe_krat.png', krat: true,
+                   tekst: 'Waar Opa en Oma ook heen gaan, de blauwe krat gaat mee: naar de winkel, op vakantie, naar de kinderen. In deze krat verzamelen ze vandaag alle herinneringen.' },
     floppy:     { vakje: 0, punten: 30, naam: 'DE FLOPPY',          afbeelding: 'assets/herinneringen/floppy.png',          tekst: "Het bekende 'Opslaan' icoon. Het staat hier symbool voor Papa zijn affiniteit met IT en de vele digitale gadgets die door de jaren heen voorbij kwamen."},
     houten_speelbal: { vakje: 1, punten: 50, naam: 'DE HOUTEN SPEELBAL', afbeelding: 'assets/herinneringen/houten_speelbal.png', tekst: "Mama las ons iedere zondagmiddag voor, om 5 uur bij de thee, voor we naar de kerk gingen. Een heel fijn en gezellig moment iedere week. Hier hebben we 'De Houten Speelbal' van Henk Koesveld, een van de favorieten!" },
     hara:       { vakje: 2, punten: 30, naam: 'HA-RA',              afbeelding: 'assets/herinneringen/hara.png',            tekst: "Mama's wonderspul! Bijna iedere vlek moest tegen mama met haar fles Ha-Ra het onderspit delven. In het zeldzame geval dat je kleding na mama's speciale behandeling met Ha-Ra niet schoon was, dan werd ze dat ook nooit meer." },
@@ -101,6 +104,7 @@ export const SPEL = {
   },
   /* bruikbaar: voorwerp komt in de snelbalk en werkt met E. Effecten: 'snelheid' (zoals Rivella), 'leven' (+1 ster)
        of 'snoeien' (een te hoge heg lager maken; in het level een object 'snoeiheg').
+     krat: true = de blauwe krat: bij oppakken een uitleg-kader, daarna kun je verzamelen en bekijken (niet in 'tas' zetten).
      herinnering: true = telt toch als herinnering voor de tijdcapsule, ook al is hij bruikbaar (heggenzaag).
      blijft: true = raakt niet op bij gebruik (gereedschap).
      powerup: true = werkt direct bij oppakken (komt niet in tas of snelbalk).
@@ -117,7 +121,7 @@ export const SPEL = {
   /* Sneltoetsen-uitleg bij de start (maximaal ca. 75 tekens per regel) */
   hulpregels: [
     'PIJLTJES = LOPEN   SPATIE = SPRINGEN   Q = WISSEL OPA/OMA',
-    'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = TAS   ESC = MENU'
+    'Z/X = KIES IN SNELBALK   E = GEBRUIK   I = KRAT   ESC = MENU'
   ],
   /* Op een telefoon of tablet (knoppen op het scherm) staan deze teksten in plaats van de toetsen. */
   hulpregelsAanraak: [
@@ -133,8 +137,9 @@ export const SPEL = {
     tasBekijk:  'NOG EEN TIK = BEKIJK',
     tasBeide:   'NOG EEN TIK = BEKIJK   GELE KNOP = GEBRUIK',
     tasOnder:   'TIK = KIEZEN   TIK ERNAAST = SLUITEN',
+    kratOpen:   'KRATKNOP RECHTSBOVEN = OPEN DE KRAT',         // BEKIJK-venster bij het vinden van de krat
     menuOnder:  'TIK = KIEZEN   TIK ERNAAST = VERDER',
-    opnieuw:    'PIJL OMHOOG = OPNIEUW   TAS = HERINNERINGEN BEKIJKEN'   // eindscherm (pijl omhoog = springknop)
+    opnieuw:    'PIJL OMHOOG = OPNIEUW   KRAT = HERINNERINGEN BEKIJKEN'   // eindscherm (pijl omhoog = springknop)
   },
   sterVol: 16, sterLeeg: 17, meeuw: [7, 8],                   // vakjes in objects.png (5 en 6 = de oude hartjes, niet meer gebruikt)
   /* Sterren (bovenin naast de naam): zoveel krijg je bij de start.
@@ -153,7 +158,7 @@ export const SPEL = {
      hintsStart: zo staat het bij de eerste keer spelen (daarna onthoudt de browser de keuze, net als de volumes).
      altijdMelden: deze meldingen komen ook met de hints uit, omdat ze antwoord geven op iets wat je doet. */
   hintsStart: false,
-  altijdMelden: ['capsule_dicht', 'snoeien_hier', 'alleen_opa'],
+  altijdMelden: ['capsule_dicht', 'snoeien_hier', 'alleen_opa', 'geen_krat'],
   hints: {
     oma_hoger: 'OMA SPRINGT HOGER! TE HOOG VOOR OPA? DRUK OP Q.',
     kliko:     'OPA KAN DE KLIKO DUWEN. ZET HEM TEGEN HET HAVENHOOFD ALS OPSTAPJE!',
@@ -165,7 +170,8 @@ export const SPEL = {
     zoeken:    'ZOEK GOED: SOMMIGE HERINNERINGEN LIGGEN HOOG OF VERSTOPT.',
     capsule_dicht: 'DE TIJDCAPSULE IS NOG DICHT: NOG {N} HERINNERING(EN) TE VINDEN!',
     snoeien_hier: 'GA VLAK BIJ EEN TE HOGE HEG STAAN OM TE SNOEIEN.',
-    alleen_opa:   'ALLEEN OPA KAN SNOEIEN. WISSEL MET Q.'
+    alleen_opa:   'ALLEEN OPA KAN SNOEIEN. WISSEL MET Q.',
+    geen_krat:    'PAK EERST DE BLAUWE KRAT!'
   },
 
   /* ---------- Duwblokken (alleen wie 'duwen: true' heeft, kan ze verschuiven) ----------

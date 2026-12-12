@@ -119,6 +119,8 @@ straat(0, 17, false, true);
 // sloot met een steigertje (planken 2 tegels boven de straat)
 planken(18, 21, G - 2, [18, 21]);
 straat(22, 43, true, false);
+// de blauwe krat: het eerste voorwerp, vlak na de start; pas daarna kun je herinneringen verzamelen
+voorwerp('blauwe_krat', 6, G);
 hint('zoeken', 7); hint('steiger', 14);
 decor('struik', 2); decor('huis_lantaarn', 10); decor('paaltje', 15);
 // verhoogd stuk stoep met een Rivella erop

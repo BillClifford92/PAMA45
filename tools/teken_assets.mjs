@@ -708,7 +708,28 @@ const ICONEN = [
   { vakje: 16, naam: 'ster_vol', rand: false,
     kleuren: { K: OUT, y: '#fbec91', Y: '#f6d923', O: '#f7ae23' }, kaart: STER },
   { vakje: 17, naam: 'ster_leeg', rand: false,
-    kleuren: { K: OUT, y: '#6a72b8', Y: '#4a5290', O: '#363c70' }, kaart: STER }
+    kleuren: { K: OUT, y: '#6a72b8', Y: '#4a5290', O: '#363c70' }, kaart: STER },
+  { vakje: 18, naam: 'blauwe_krat',   // blauwe AH-klapkrat: binnenkant van boven, voorkant met gaatjes, scharnier, AH-logo
+    kleuren: { L: '#6cb4ee', B: '#3f8fe0', D: '#2a70c0', d: '#1a4a8a', h: '#0e2a52', a: '#00a0e2', w: '#ffffff' },
+    kaart: [
+      '...LLLLLLLLLLLLLLLLLLLL.',
+      '..LddddddddddddddddddDL.',
+      '.LddddddddddddddddddDDL.',
+      'LLLLLLLLLLLLLLLLLLLLLLL.',
+      'DDBBBBBBBBBBBBBBBBBBBBD.',
+      'DDBBBBBaaaaaaaaaBBBBBBD.',
+      'DDBhhBBaaaaawaaaBBhhBBD.',
+      'DDBhhBBaawwawwaaBBhhBBD.',
+      'DDBBBBBawawawawaBBBBBBD.',
+      'DDBBBBBaawwawawaBBBBBBD.',
+      'DDBBBBBaaaaaaaaaBBBBBBD.',
+      'DDDDDDDDDDDDDDDDDDDDDDD.',
+      'DDBBBBBBBBBBBBBBBBBBBBD.',
+      'DDBhhBBhhBBhhBBhhBBhhBD.',
+      'DDBhhBBhhBBhhBBhhBBhhBD.',
+      'DDBBBBBBBBBBBBBBBBBBBBD.',
+      'DDDDDDDDDDDDDDDDDDDDDDD.'
+    ] }
 ];
 // bestaand blad overnemen; is er een vakje voorbij de onderste rij, dan komt er een rij bij (config.js: 'cellen' aanpassen)
 const icoonBasis = existsSync(ICOON_ASSET) ? lees(ICOON_ASSET) : nieuw(IC * IC_KOL, IC * 2);
@@ -750,7 +771,8 @@ import { tekst as fontTekst, tekstBreed as fontBreed } from './teken_hulp.mjs';
   const KLEUR = {
     blauw: { L: '#7a82c8', B: '#4a5290', D: '#2c3478' },
     groen: { L: '#8acc08', B: '#3fa21a', D: '#20581c' },
-    geel:  { L: '#fff27a', B: '#ffd23f', D: '#c87a10' }
+    geel:  { L: '#fff27a', B: '#ffd23f', D: '#c87a10' },
+    wit:   { L: '#ffffff', B: '#dfe4ea', D: '#9aa0aa' }
   };
   // driehoek die naar rechts wijst (7 breed, 13 hoog); de andere richtingen door te draaien
   const DRIE = Array.from({ length: 13 }, (_, i) => '.'.repeat(0) + 'X'.repeat(7 - Math.abs(i - 6)).padEnd(7, '.'));
@@ -762,9 +784,12 @@ import { tekst as fontTekst, tekstBreed as fontBreed } from './teken_hulp.mjs';
     gebruiken: ['...XX.....', '...XX.....', '...XX.....', '...XXXXXX.', '.X.XXXXXXX', '.XXXXXXXXX', '.XXXXXXXXX', '..XXXXXXXX', '..XXXXXXX.', '...XXXXXX.'],
     wissel: ['........X...', '........XX..', 'XXXXXXXXXXX.', '........XX..', '........X...', '...X........', '..XX........', '.XXXXXXXXXXX', '..XX........', '...X........'],
     tas: ['....XXXX....', '...X....X...', '...X....X...', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXX..XXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '.XXXXXXXXXX.', '..XXXXXXXX..'],
+    krat: { kleuren: { L: '#6cb4ee', B: '#3f8fe0', D: '#1a4a8a', d: '#123468', h: '#0e2a52', a: '#00a0e2' },   // blauwe krat (in kleur)
+      kaart: ['..LLLLLLLLLLLL', '.LddddddddddDL', 'LLLLLLLLLLLLLD', 'DBBBBBBBBBBBBD', 'DBhhBBaaBBhhBD', 'DBhhBBaaBBhhBD', 'DDDDDDDDDDDDDD',
+              'DBBBBBBBBBBBBD', 'DBhhBhhBhhBhhD', 'DBBBBBBBBBBBBD', 'DDDDDDDDDDDDDD'] },
     menu: ['XXXXXXXXXX', 'XXXXXXXXXX', '..........', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX', '..........', '..........', 'XXXXXXXXXX', 'XXXXXXXXXX']
   };
-  const KNOPPEN = [['links', 'groen'], ['rechts', 'groen'], ['springen', 'groen'], ['gebruiken', 'geel'], ['wissel', 'blauw'], ['tas', 'blauw'], ['menu', 'blauw']];
+  const KNOPPEN = [['links', 'groen'], ['rechts', 'groen'], ['springen', 'groen'], ['gebruiken', 'geel'], ['wissel', 'blauw'], ['tas', 'blauw'], ['menu', 'blauw'], ['krat', 'wit']];   // 7 = blauwe krat (vervangt de tas op het scherm)
   // ronde knop: rand, licht linksboven, schaduw rechtsonder; ingedrukt = 1 pixel lager en donkerder, zonder licht
   function knop(im, ox, oy, k, icoon, in_) {
     const cx = 11.5, cy = 11, r = 10, dy = in_ ? 1 : 0;   // rand blijft binnen het vakje, ook ingedrukt
@@ -776,20 +801,20 @@ import { tekst as fontTekst, tekstBreed as fontBreed } from './teken_hulp.mjs';
     }
     if (!in_) for (let x = 0; x < KN; x++) if (binnen(x, KN - 3)) zet(im, ox + x, oy + KN - 1, OUT);   // schaduwrandje onder
     // icoon in het midden: wit met donkere rand
-    const iw = icoon[0].length, ih = icoon.length, ix = ox + Math.round((KN - iw) / 2), iy = oy + Math.round((KN - ih) / 2) + dy - 1;
-    const vol = (x, y) => y >= 0 && y < ih && x >= 0 && x < iw && icoon[y][x] === 'X';
+    // icoon: lijst rijen ('X' = wit) of { kaart, kleuren } voor een icoon in kleur
+    const kaart = icoon.kaart || icoon, kl = icoon.kleuren;
+    const iw = kaart[0].length, ih = kaart.length, ix = ox + Math.round((KN - iw) / 2), iy = oy + Math.round((KN - ih) / 2) + dy - 1;
+    const vol = (x, y) => y >= 0 && y < ih && x >= 0 && x < iw && kaart[y][x] !== '.';
     for (let y = -1; y <= ih; y++) for (let x = -1; x <= iw; x++) {
-      if (vol(x, y)) zet(im, ix + x, iy + y, in_ ? '#e4e8f0' : '#ffffff');
+      if (vol(x, y)) zet(im, ix + x, iy + y, kl ? kl[kaart[y][x]] : in_ ? '#e4e8f0' : '#ffffff');
       else if (vol(x - 1, y) || vol(x + 1, y) || vol(x, y - 1) || vol(x, y + 1)) zet(im, ix + x, iy + y, OUT);
     }
   }
-  if (existsSync(KNOP_ASSET)) { console.log('knoppen.png staat al in assets, overgenomen'); schrijf(UIT + 'knoppen.png', lees(KNOP_ASSET)); }
-  else {
-    const kn = nieuw(KN * KNOPPEN.length, KN * 2);
-    KNOPPEN.forEach(([naam, kleur], i) => { knop(kn, i * KN, 0, KLEUR[kleur], ICOON[naam], false); knop(kn, i * KN, KN, KLEUR[kleur], ICOON[naam], true); });
-    schrijf(UIT + 'knoppen.png', kn);
-    console.log('knoppen.png getekend');
-  }
+  // bestaande vakjes uit assets overnemen; alleen nieuwe vakjes (achteraan) bijtekenen
+  const oud = existsSync(KNOP_ASSET) ? lees(KNOP_ASSET) : null, oudAantal = oud ? oud.w / KN : 0;
+  const kn = nieuw(KN * Math.max(oudAantal, KNOPPEN.length), KN * 2); if (oud) plak(kn, oud, 0, 0);
+  KNOPPEN.forEach(([naam, kleur], i) => { if (i < oudAantal) return; knop(kn, i * KN, 0, KLEUR[kleur], ICOON[naam], false); knop(kn, i * KN, KN, KLEUR[kleur], ICOON[naam], true); console.log('knoppen.png: ' + naam + ' getekend in vakje ' + i); });
+  schrijf(UIT + 'knoppen.png', kn);
   schrijf(UIT + 'voorbeeld_knoppen.png', vergroot(lees(UIT + 'knoppen.png'), 6));
 
   // draai.png: telefoon staand -> pijl -> telefoon liggend, met tekst (lettertype van het spel, wit met rand)
