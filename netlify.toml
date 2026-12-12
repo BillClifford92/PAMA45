@@ -1,0 +1,9 @@
+# Instellingen voor Netlify (later, als alternatief voor GitHub Pages).
+# Netlify leest dit bestand zelf bij elke nieuwe versie: je hoeft het niet bij te werken
+# als het spel verandert. Alleen aanpassen als de bouwopdracht of de map 'dist' ooit anders wordt.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

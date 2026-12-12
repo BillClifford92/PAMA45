@@ -914,7 +914,7 @@ function bouwSpel(level, geluidAanwezig) {
     h.gesnoeid = true; speel('snoeien');
   }
   function gebruik(id) {
-    const info = CFG.voorwerpen[id]; if (!id || !info || !info.bruikbaar || !(S.tas[id] > 0)) return false;
+    const info = CFG.voorwerpen[id]; if (!id || !info || !info.bruikbaar || !(S.tas[id] > 0) || S.klaar) return false;   // na de capsule niets meer gebruiken
     const eff = EFFECTEN[info.bruikbaar]; if (!eff || !eff()) return false;
     if (info.blijft) return true;   // gereedschap (heggenzaag) raakt niet op
     S.tas[id]--;
@@ -976,7 +976,7 @@ function bouwSpel(level, geluidAanwezig) {
       const ny = naast ? y + 24 : y + 104, nsc = tekstBreedte(info.naam, 2) <= tw ? 2 : 1;
       tekstM(info.naam, tcx, ny, '#ffffff', nsc);
       afbreken(info.tekst, tw, 1).forEach((l, i) => tekstM(l, tcx, ny + 26 + i * 12, '#cfe6ff', 1));
-      if (info.bruikbaar && S.tas[m.id] > 0) tekstM(tt('snelbalk', naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK'), tcx, y + h - 30, '#ffd23f', 1);
+      if (info.bruikbaar && S.tas[m.id] > 0 && !S.klaar) tekstM(tt('snelbalk', naast ? 'IN JE SNELBALK  -  E = GEBRUIK' : 'STAAT IN JE SNELBALK  -  E = GEBRUIK'), tcx, y + h - 30, '#ffd23f', 1);
       else if (!info.powerup) tekstM('IN JE TAS: ' + (S.tas[m.id] || 0), tcx, y + h - 30, '#ffd23f', 1);
       if (m.t > 25) tekstM(tt('door', 'SPATIE = DOOR'), tcx, y + h - 16, '#ffffff', 1);
     } else if (m.soort === 'tas') {
@@ -994,7 +994,7 @@ function bouwSpel(level, geluidAanwezig) {
       /* onder de vakjes alleen de naam; de herinneringstekst staat in het BEKIJK-venster (ENTER) */
       const id = lijst[m.keus], n = S.tas[id] || 0, info = CFG.voorwerpen[id], ty = y + 36 + zicht * 50, ok = bekend(id);
       tekstM(ok ? info.naam : 'NOG NIET GEVONDEN', W / 2, ty, ok ? '#ffffff' : '#8a92d8', 2);
-      tekstM(!ok ? '' : info.bruikbaar && n > 0 ? tt('tasBeide', 'ENTER = BEKIJK   E = GEBRUIK') : tt('tasBekijk', 'ENTER = BEKIJK'), W / 2, y + h - 26, '#ffd23f', 1);
+      tekstM(!ok ? '' : info.bruikbaar && n > 0 && !S.klaar ? tt('tasBeide', 'ENTER = BEKIJK   E = GEBRUIK') : tt('tasBekijk', 'ENTER = BEKIJK'), W / 2, y + h - 26, '#ffd23f', 1);
       tekstM(tt('tasOnder', 'PIJLTJES = KIEZEN   I = SLUITEN'), W / 2, y + h - 14, '#ffffff', 1);
     } else if (m.soort === 'menu') {
       const { x, y, w, h } = MENU_PANEEL; paneel(x, y, w, h); tekstM('PAUZE', W / 2, y + 10, '#ffd23f', 2);
@@ -1020,7 +1020,7 @@ function bouwSpel(level, geluidAanwezig) {
     tekstM(CFG.felicitatie, W / 2, 106, '#ffd23f', 2);
     if (HERINNERINGEN) tekstM('ALLE ' + HERINNERINGEN + ' HERINNERINGEN IN DE TIJDCAPSULE', W / 2, 128, '#cfe6ff', 1);
     tekstM('STERREN OVER: ' + S.sterren + ' X ' + CFG.sterBonus + ' = ' + S.bonus + ' BONUS  -  TOTAAL ' + S.punten + ' PUNTEN', W / 2, 141, '#ffd23f', 1);
-    tekstM(tt('opnieuw', 'R = OPNIEUW SPELEN'), W / 2, 157, '#ffffff', 1);
+    tekstM(tt('opnieuw', 'ENTER = OPNIEUW SPELEN   I = HERINNERINGEN BEKIJKEN'), W / 2, 157, '#ffffff', 1);
   }
 
   /* ---- menu (ESC) met volumeschuiven ---- */
@@ -1048,7 +1048,7 @@ function bouwSpel(level, geluidAanwezig) {
     if (m.soort === 'vondst') {
       if (tik && m.t > 25) { S.popup = m.terug || null; springDruk = false; return; }   // tikken = door
       // E bij een bruikbaar voorwerp: tas dicht en gebruiken (lukt het niet, dan zie je de hint in het spel)
-      if (druk('gebruik') && CFG.voorwerpen[m.id].bruikbaar && S.tas[m.id] > 0) { sluitPopup(); gebruik(m.id); }
+      if (druk('gebruik') && CFG.voorwerpen[m.id].bruikbaar && S.tas[m.id] > 0 && !S.klaar) { sluitPopup(); gebruik(m.id); }
       else if (m.t > 25 && (druk('bevestig') || druk('gebruik') || druk('terug'))) { S.popup = m.terug || null; springDruk = false; }
       return;
     }
@@ -1074,7 +1074,7 @@ function bouwSpel(level, geluidAanwezig) {
       }
       else if (druk('gebruik')) {    // E = gebruiken: tas dicht, dan gebruiken (lukt het niet, dan zie je de hint)
         const id = TASLIJST()[m.keus], info = CFG.voorwerpen[id];
-        if (id && info.bruikbaar && S.tas[id] > 0) { sluitPopup(); gebruik(id); }
+        if (id && info.bruikbaar && S.tas[id] > 0 && !S.klaar) { sluitPopup(); gebruik(id); }
       }
       return;
     }
@@ -1185,13 +1185,18 @@ function bouwSpel(level, geluidAanwezig) {
     add([{
       update() {
         elkBeeld(); stappen(); camera();
-        // R altijd; ENTER/SPATIE/A pas na 1,5 seconde, zodat je niet per ongeluk doorspringt
-        if (druk('opnieuw') || (tijd - begin > 90 && (druk('bevestig') || AANRAAK.tik))) go('spel');
+        /* Eerst rustig de tas bekijken kan (I of de tasknop); in de tas is ENTER = bekijken en ESC/I = tas dicht.
+           Een nieuw spel alleen met ENTER/SPATIE (of de springknop) op het eindscherm zelf, pas na 1,5 seconde,
+           zodat je niet per ongeluk doorgaat. Tikken op het scherm en andere toetsen doen hier niets. */
+        if (S.popup) { invoerPopup(); return; }
+        if (druk('tas')) { S.popup = { soort: 'tas', keus: 0, t: 0 }; return; }
+        if (tijd - begin > 90 && druk('bevestig')) go('spel');
       }
     }]);
     bouwWereld();   // opnieuw opgebouwd uit S: opgepakte voorwerpen blijven weg
     bouwHud();
-    add([fixed(), z(150), { draw() { tekenEinde(); } }]);
+    add([fixed(), z(150), { draw() { if (!S.popup) tekenEinde(); } }]);
+    add([fixed(), z(200), { draw() { tekenPopup(); } }]);
   });
 
   go(TEST_TAS ? 'spel' : 'titel');

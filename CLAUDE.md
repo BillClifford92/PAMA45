@@ -77,6 +77,9 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - **Spronghoogte:** Opa ca. 3,5 tegels, Oma ca. 5, Oma met Rivella ca. 6. Een snoeiheg is daarom 8 tegels hoog.
 - **Tas:** in het overzicht alleen de naam, geen herinneringstekst. ENTER = BEKIJK voor elk gevonden voorwerp (ook bruikbare),
   E = gebruiken (tas gaat dicht). Testmodus: `?tas` achter het adres = tas meteen open met alles erin.
+- **Eindscherm:** eerst rustig de tas bekijken (I of tasknop; in de tas ENTER = bekijken, ESC/I = dicht). Nieuw spel alleen met
+  ENTER/SPATIE (springknop op de telefoon) op het eindscherm zelf, na 1,5 s; tikken, R en andere toetsen doen daar niets. Na de capsule niets meer gebruiken.
+- **Licentie:** `LICENSE` = alle rechten voorbehouden; alleen met toestemming, niet commercieel, altijd bronvermelding. `netlify.toml` staat klaar voor later.
 - **Tas-venster (ENTER = BEKIJK):** grote afbeelding op 1x; hoger dan 84 px = links naast de tekst, anders erboven.
 
 ## Genomen besluiten (niet opnieuw voorstellen tenzij gevraagd)

@@ -134,7 +134,7 @@ export const SPEL = {
     tasBeide:   'NOG EEN TIK = BEKIJK   GELE KNOP = GEBRUIK',
     tasOnder:   'TIK = KIEZEN   TIK ERNAAST = SLUITEN',
     menuOnder:  'TIK = KIEZEN   TIK ERNAAST = VERDER',
-    opnieuw:    'TIK = OPNIEUW SPELEN'                         // eindscherm
+    opnieuw:    'PIJL OMHOOG = OPNIEUW   TAS = HERINNERINGEN BEKIJKEN'   // eindscherm (pijl omhoog = springknop)
   },
   sterVol: 16, sterLeeg: 17, meeuw: [7, 8],                   // vakjes in objects.png (5 en 6 = de oude hartjes, niet meer gebruikt)
   /* Sterren (bovenin naast de naam): zoveel krijg je bij de start.
