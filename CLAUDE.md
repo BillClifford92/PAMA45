@@ -22,6 +22,8 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
   - objectlaag `Objecten`: start, einde, checkpoint, voorwerp, vijand (koffiemachine/meeuw, elk max. 1), hint, duwblok, platform,
     snoeiheg (rechthoek om een te hoge heg, eigenschap `laag`); objecten met plaatje zonder type = versiering (eigenschap `voor`).
 - Tegel-eigenschappen staan in de tileset: `massief` of `platform` (van onderen doorheen, OMLAAG+SPRING = eraf).
+  Of `ladder` (touwladder, tegels 56-57): klimmen met omhoog/omlaag (telefoon: springknop = omhoog), zie `klimmen()` in main.js.
+  De touwladder hangt in kolom 121 tegen de kadewand van het havenhoofd, zodat je vanaf het bootje terug kunt (`klimSnelheid` in config.js).
 - De capsule (einde) gaat pas open als alle herinneringen gevonden zijn (voorwerpen in `tas`, geen powerup, niet bruikbaar tenzij `herinnering: true`).
 
 ## Assets en tools

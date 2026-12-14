@@ -213,6 +213,23 @@ tegel(31, (x, y) => {
   return null;
 });
 
+/* Touwladder (32 en 33): twee gedraaide touwen met houten sporten om de 4 px; de bovenste hangt aan twee ijzeren haken.
+   Hangt in kolom 121 tegen de kadewand van het havenhoofd (laag Achter, eigenschap 'ladder'). */
+function touwladder(id, boven) {
+  tegel(id, (x, y) => {
+    const touwL = x === 2 || x === 3, touwR = x === 12 || x === 13;
+    if (boven && y < 4) {   // haak: grijs boogje om de touwen, vast op de kaderand
+      if ((x >= 1 && x <= 4) || (x >= 11 && x <= 14)) { if (y === 0) return OUT; if (y === 1) return (x === 1 || x === 4 || x === 11 || x === 14) ? '#574d67' : '#c8c2d4'; return (x === 1 || x === 4 || x === 11 || x === 14) ? '#8a8296' : null; }
+      return null;
+    }
+    if (touwL || touwR) return (x === 2 || x === 12) ? ((y + (touwR ? 1 : 0)) % 3 === 0 ? '#a8844a' : '#d8b878') : ((y % 3 === 1) ? '#5a3a1a' : '#a8844a');
+    if (x >= 4 && x <= 11) { if (y % 4 === 1) return '#c07a40'; if (y % 4 === 2) return '#6a3a18'; }
+    if ((x === 1 || x === 14) && y % 4 <= 2 && !(boven && y < 4)) return null;
+    return null;
+  });
+}
+touwladder(32, true); touwladder(33, false);
+
 /* =====================================================================
    2. OBJECTEN (objecten.png): vakjes van 96x96, 8 per rij, volgorde = OBJECTEN in lijsten.mjs.
    Elk object staat midden-onder in zijn vakje (onderste rij = de grond).

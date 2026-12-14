@@ -149,6 +149,7 @@ export const SPEL = {
      Bij de tijdcapsule krijg je voor elke ster die je nog hebt 'sterBonus' punten erbij. */
   sterren: 10,
   sterBonus: 20,
+  klimSnelheid: 1.2,   // pixels per stap op een ladder (de touwladder aan de kadewand), 60 stappen per seconde
 
   /* ---------- Hints ----------
      Teksten van de hint-paaltjes. In Tiled: een object (plaatje 'hintpaal') met Type 'hint'

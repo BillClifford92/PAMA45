@@ -26,7 +26,9 @@ export const TEGELS = [
   ['basalt_lb', 'massief'], ['basalt_b', 'massief'], ['basalt_rb', 'massief'], ['basalt', 'massief'],
   // 48-55: schuurtjes, losse blokken, duingras
   ['schuurdak_l', 'platform'], ['schuurdak', 'platform'], ['schuurdak_r', 'platform'], ['schuurwand'],
-  ['basalt_los', 'massief'], ['kist', 'massief'], ['schuurwand_raam'], ['duingras']
+  ['basalt_los', 'massief'], ['kist', 'massief'], ['schuurwand_raam'], ['duingras'],
+  // 56-57: touwladder aan de kadewand (eigenschap 'ladder': erop klimmen met omhoog/omlaag)
+  ['touwladder_boven', 'ladder'], ['touwladder', 'ladder']
 ];
 export const TEGEL = Object.fromEntries(TEGELS.map(([naam], i) => [naam, i]));
 

@@ -252,6 +252,9 @@ function bouwSpel(level, geluidAanwezig) {
   /* SOORT per vakje: 0 = leeg, 1 = massief, 2 = platform (van onderen doorheen, erop staan) */
   const SOORT = new Uint8Array(MW * MH);
   TEKENLAGEN.forEach(l => l.data.forEach((gid, i) => { const t = tegelVan(gid); if (!t) return; if (t.e.massief) SOORT[i] = 1; else if (t.e.platform && SOORT[i] !== 1) SOORT[i] = 2; }));
+  // ladders (tegel-eigenschap 'ladder', bijv. de touwladder aan de kadewand): erop klimmen, zie klimmen()
+  const LADDER = new Uint8Array(MW * MH);
+  TEKENLAGEN.forEach(l => l.data.forEach((gid, i) => { const t = tegelVan(gid); if (t && t.e.ladder) LADDER[i] = 1; }));
   if (BOTS) BOTS.forEach((gid, i) => { if (gid) SOORT[i] = 1; });   // onzichtbare muren
   const vast = (tx, ty) => tx < 0 || tx >= MW ? true : ty < 0 || ty >= MH ? false : SOORT[ty * MW + tx] === 1;
   const plank = (tx, ty) => tx >= 0 && tx < MW && ty >= 0 && ty < MH && SOORT[ty * MW + tx] === 2;
@@ -326,7 +329,7 @@ function bouwSpel(level, geluidAanwezig) {
     S = {
       t: 0, wie: 'Opa', sterren: CFG.sterren, bonus: 0, punten: 0, krat: false, tas: {}, gezien: {}, boost: 0, flits: 0, cam: 0, uit: 0, klaar: false, demo: false,
       vlag: { x: START_V.x, y: START_V.y - PH },
-      p: { x: START_V.x, y: START_V.y - PH, vx: 0, vy: 0, kant: 1, op: true, coy: 0, buf: 0, onkw: 0, door: 0, rit: null, afstand: 0 },
+      p: { x: START_V.x, y: START_V.y - PH, vx: 0, vy: 0, kant: 1, op: true, coy: 0, buf: 0, onkw: 0, door: 0, rit: null, afstand: 0, klim: false },
       camY: Math.max(0, LH - H), volg: null,
       gevonden: 0,
       spoor: [], deeltjes: [], popup: null,
@@ -363,7 +366,7 @@ function bouwSpel(level, geluidAanwezig) {
   /* Geraakt (vijand of water), zie 'sterren' in config.js.
      Water: altijd terug naar de laatste vlag en een ster kwijt (als je er nog een hebt).
      Vijand: een ster kwijt en teruggestoten; had je geen sterren meer, dan terug naar de laatste vlag. */
-  function naarVlag(p) { p.x = S.vlag.x; p.y = S.vlag.y; p.vx = p.vy = 0; p.onkw = 90; S.spoor = []; }
+  function naarVlag(p) { p.x = S.vlag.x; p.y = S.vlag.y; p.vx = p.vy = 0; p.onkw = 90; p.klim = false; S.spoor = []; }
   function au(water) {
     const p = S.p;
     if (!water && p.onkw > 0) return;
@@ -440,6 +443,35 @@ function bouwSpel(level, geluidAanwezig) {
   const rechts = () => knopVast('rechts') || stokX() > 0.4;
   const springVast = () => knopVast('springen');
 
+  /* ---- klimmen op een ladder ----
+     Op de ladder: geen zwaartekracht, omhoog (pijl omhoog/W of de springknop) klimt, omlaag zakt.
+     Erop kom je als je de ladder raakt en: ertegen loopt (tegen de wand), erlangs valt zonder links/rechts,
+     omhoog drukt, of bovenaan op de rand staat en omlaag drukt. Wie met vaart (links/rechts ingedrukt)
+     langs springt, blijft er niet aan hangen. Opzij van de wand af = loslaten. Bovenaan stap je op de kade.
+     Geeft true terug als de speler (nu) op de ladder is; dan slaat stap() het gewone lopen en vallen over. */
+  const KLIM = CFG.klimSnelheid || 1.2;
+  const ladderBij = (x, y) => { const kx = Math.floor(x / T), ky = Math.floor(y / T); return kx >= 0 && kx < MW && ky >= 0 && ky < MH && LADDER[ky * MW + kx] === 1; };
+  function klimmen(p, tx) {
+    const cx = p.x + PW / 2, midden = p.y + PH / 2, omhoog = knopVast('omhoog') || knopVast('springen'), omlaag = knopVast('omlaag');
+    if (!p.klim) {
+      const aan = ladderBij(cx, midden);
+      const tegenWand = tx && vast(Math.floor((tx < 0 ? p.x - 1 : p.x + PW) / T), rijVan(midden));
+      if ((aan && (omhoog || tegenWand || (p.vy > 0 && !tx && !p.op))) || (omlaag && p.op && ladderBij(cx, p.y + PH + 2))) p.klim = true;
+      else return false;
+    }
+    const kol = Math.floor(cx / T);
+    if (tx && !vast(kol + tx, rijVan(midden))) { p.klim = false; p.vx = tx * 1.6; p.vy = 0; return false; }   // opzij: loslaten
+    p.x = kol * T + (T - PW) / 2; p.vx = 0; p.vy = 0; p.rit = null; p.op = false; p.coy = 0; p.buf = 0; springDruk = false;
+    p.y += omhoog ? -KLIM : omlaag ? KLIM : 0;
+    if (!ladderBij(p.x + PW / 2, p.y + PH - 1)) {   // boven de ladder uit: op de kade stappen (half over de rand)
+      const top = Math.floor((p.y + PH - 1) / T) + 1, kant = vast(kol - 1, top) ? -1 : vast(kol + 1, top) ? 1 : 0;
+      p.y = top * T - PH; if (kant) { p.x = kant < 0 ? kol * T - PW / 2 : (kol + 1) * T - PW / 2; p.kant = kant; }
+      p.klim = false; p.op = true; p.coy = 6;
+    }
+    if (p.y + PH > WATER - 3) p.y = WATER - 3 - PH;   // niet het water in klimmen
+    return true;
+  }
+
   /* ---- één vaste stap ----
      Waarom eigen fysica en niet KAPLAY body() + setGravity()? (onderzocht, stap 7)
      - body() rekent in KAPLAY 3001 met een vaste stap van 50 per seconde; dat is niet
@@ -465,6 +497,7 @@ function bouwSpel(level, geluidAanwezig) {
     if (p.rit) p.y = p.rit.y - PH;
 
     const tx = (rechts() ? 1 : 0) - (links() ? 1 : 0), vast2 = springVast();
+    if (!klimmen(p, tx)) {   // op een ladder: klimmen in plaats van lopen/springen/vallen
     const acc = p.op ? .3 : .2; p.vx += Math.max(-acc, Math.min(acc, tx * (S.boost > 0 ? 2.3 : 1.9) - p.vx)); if (tx) p.kant = tx;
     if (springDruk) { p.buf = 6; springDruk = false; } else if (p.buf > 0) p.buf--;
     if (p.op) p.coy = 6; else if (p.coy > 0) p.coy--;
@@ -510,6 +543,7 @@ function bouwSpel(level, geluidAanwezig) {
       const [x0, x1] = kolommen(p.x, PW), ty = rijVan(p.y);
       for (let x = x0; x <= x1; x++) if (vast(x, ty)) { p.y = (ty + 1) * T; p.vy = 0; break; }
       for (const q of S.blokken) if (raakt(p.x, p.y, PW, PH, q)) { p.y = q.y + q.h; p.vy = 0; }
+    }
     }
     if (p.y + PH > WATER) au(true);
     if (p.onkw > 0) p.onkw--;
