@@ -160,8 +160,8 @@ plaatsObj('kliko', px(91) + 8, GROND, { type: 'duwblok', name: 'kliko' });
    ===================================================================== */
 const HOOFD = G - 6;                                     // bovenkant havenhoofd (6 tegels boven de straat)
 basalt(96, 120, HOOFD);
-// touwladder tegen de kadewand (kolom 121): vanaf het bootje terug omhoog naar het havenhoofd (omhoog/omlaag = klimmen)
-a(121, HOOFD, 'touwladder_boven'); for (let y = HOOFD + 1; y <= G + 1; y++) a(121, y, 'touwladder');
+// klimbeugels in de kademuur (kolom 121, van opzij gezien): vanaf het bootje terug omhoog naar het havenhoofd (omhoog/omlaag = klimmen)
+a(121, HOOFD, 'kaaibeugel_boven'); for (let y = HOOFD + 1; y <= G + 1; y++) a(121, y, 'kaaibeugel');
 vlag(99, px(HOOFD));
 decor('meerpaal', 102, px(HOOFD)); decor('meerpaal', 110, px(HOOFD));
 voorwerp('heggenzaag', 106, HOOFD);   // (hier lag een hartje; harten verzamelen kan niet meer)

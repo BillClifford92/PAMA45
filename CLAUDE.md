@@ -11,6 +11,9 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
 - Camera volgt horizontaal en verticaal, altijd op hele pixels. In de lucht een dode zone (geen schokken bij springen);
   staat de speler ergens op, dan kijkt de camera zo laag mogelijk (hoofd minstens 80 px onder de bovenrand), zodat je ziet wat eronder is.
 - Alle teksten, punten, geluidsnamen en instellingen staan in src/config.js. De gebruiker bewerkt dat bestand zelf.
+- Cache-busting: `__VERSIE__` (vite.config.js, nieuw per build/start) gaat via `vers()` achter alle plaatjes, geluiden en het level,
+  zodat een browser nooit een oud plaatje bij een nieuw level gebruikt. Vangnet in `onLoad`: past een tegelblad niet
+  (tegelhoogte klopt niet), dan een melding "Ververs met Ctrl+F5" in plaats van verschoven tegels.
 
 ## Level (Tiled-formaat .tmj, maar GEBOUWD door een script)
 - Bron van level 1 is `tools/bouw_level1.mjs`; dat schrijft `public/assets/tiles/level1.tmj` en `tools/uitvoer/level1_overzicht.png`.
@@ -22,8 +25,9 @@ Later: level 2, het chalet bij Sion (trap met 134 treden, koffers, vergeten huis
   - objectlaag `Objecten`: start, einde, checkpoint, voorwerp, vijand (koffiemachine/meeuw, elk max. 1), hint, duwblok, platform,
     snoeiheg (rechthoek om een te hoge heg, eigenschap `laag`); objecten met plaatje zonder type = versiering (eigenschap `voor`).
 - Tegel-eigenschappen staan in de tileset: `massief` of `platform` (van onderen doorheen, OMLAAG+SPRING = eraf).
-  Of `ladder` (touwladder, tegels 56-57): klimmen met omhoog/omlaag (telefoon: springknop = omhoog), zie `klimmen()` in main.js.
-  De touwladder hangt in kolom 121 tegen de kadewand van het havenhoofd, zodat je vanaf het bootje terug kunt (`klimSnelheid` in config.js).
+  Of `ladder`: klimmen met omhoog/omlaag (telefoon: springknop = omhoog), zie `klimmen()` in main.js (`klimSnelheid` in config.js).
+  Gebruikt: ijzeren klimbeugels van opzij gezien (`kaaibeugel_boven`/`kaaibeugel`, tegels 58-59) in kolom 121 tegen de kademuur
+  van het havenhoofd, zodat je vanaf het bootje terug kunt. De frontale touwladder (56-57) is afgekeurd en ongebruikt.
 - De capsule (einde) gaat pas open als alle herinneringen gevonden zijn (voorwerpen in `tas`, geen powerup, niet bruikbaar tenzij `herinnering: true`).
 
 ## Assets en tools

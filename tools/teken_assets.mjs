@@ -229,6 +229,25 @@ function touwladder(id, boven) {
   });
 }
 touwladder(32, true); touwladder(33, false);
+/* Klimbeugels (34 en 35): ijzeren beugels in de kademuur, VAN OPZIJ gezien. Ze steken links in de tegel uit de muur
+   (de muur zelf is de tegel links ernaast); om de 8 px een beugel met een opstaand puntje, de rest doorzichtig.
+   De bovenste tegel heeft bovenaan een beugel die over de rand van de kade grijpt. Hangt in kolom 121 (laag Achter). */
+function kaaibeugel(id, boven) {
+  tegel(id, (x, y) => {
+    if (boven && y <= 2) {   // greep over de kaderand: korte stang omhoog langs de muur
+      if (x === 0 && y >= 1) return '#8a8296'; if (x === 1 && y >= 1) return OUT; return null;
+    }
+    const p = (y + 6) % 8;   // beugels op y = 2, 10 (en de bovenste greep sluit erop aan)
+    if (p === 0) return x <= 4 ? OUT : null;                                        // bovenrand
+    if (p === 1) return x <= 3 ? '#e0dcea' : x === 4 ? '#8a8296' : x === 5 ? OUT : null;   // licht bovenvlak, puntje
+    if (p === 2) return x <= 4 ? '#8a8296' : x === 5 ? OUT : null;
+    if (p === 3) return x <= 5 ? OUT : null;                                        // onderrand
+    if (p === 7 && (x === 4)) return OUT;                                           // puntje steekt omhoog
+    if (p === 7 && x === 5) return null;
+    return null;
+  });
+}
+kaaibeugel(34, true); kaaibeugel(35, false);
 
 /* =====================================================================
    2. OBJECTEN (objecten.png): vakjes van 96x96, 8 per rij, volgorde = OBJECTEN in lijsten.mjs.
@@ -394,9 +413,16 @@ const TEGELS_ASSET = 'public/assets/tiles/tegels.png', STRAAT = 'public/assets/t
 const tegelBasis = existsSync(TEGELS_ASSET) ? lees(TEGELS_ASSET) : lees(STRAAT);
 const tegelsKlaar = nieuw(64, Math.max(tegels.h, tegelBasis.h));
 plak(tegelsKlaar, tegels, 0, 0);
-for (let j = 0; j < tegelBasis.h; j++) for (let i = 0; i < 64; i++) tegelsKlaar.d.set(haal(tegelBasis, i, j), (j * 64 + i) * 4);
+// per vakje: wat in assets staat gaat voor; een vakje dat daar (nog) leeg is, krijgt de nieuwe tekening
+let overgenomen = 0, nieuwGetekend = 0;
+for (let n = 0; n < (tegelBasis.h / T) * 4; n++) {
+  const ox = (n % 4) * T, oy = Math.floor(n / 4) * T;
+  let leeg = true; for (let j = 0; j < T && leeg; j++) for (let i = 0; i < T; i++) if (haal(tegelBasis, ox + i, oy + j)[3]) { leeg = false; break; }
+  if (leeg) { if (n < TEGELS.length) nieuwGetekend++; continue; }
+  overgenomen++; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) tegelsKlaar.d.set(haal(tegelBasis, ox + i, oy + j), ((oy + j) * 64 + ox + i) * 4);
+}
 schrijf(UIT + 'tegels.png', tegelsKlaar);
-console.log(`tegels.png: ${tegelBasis.h / T * 4} bestaande tegels overgenomen, ${TEGELS.length - tegelBasis.h / T * 4} nieuw (totaal ${TEGELS.length})`);
+console.log(`tegels.png: ${overgenomen} tegels uit assets overgenomen, ${nieuwGetekend + Math.max(0, TEGELS.length - (tegelBasis.h / T) * 4)} nieuw getekend (totaal ${TEGELS.length})`);
 
 // objecten: bestaande vakjes uit assets overnemen, de rest is hierboven getekend.
 // OPNIEUW: vakjes die toch uit de tekening hierboven komen (eenmalig; na het overzetten naar assets weer leeg maken,

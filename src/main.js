@@ -33,11 +33,15 @@ async function bestaat(url) {
     return r.ok;
   } catch (e) { return false; }
 }
+/* Versie van deze build (vite.config.js) achter een adres: een nieuwe versie = altijd de nieuwe plaatjes en geluiden,
+   nooit een oud plaatje uit het geheugen van de browser bij een nieuw level. */
+const VERSIE = typeof __VERSIE__ !== 'undefined' ? __VERSIE__ : '';
+const vers = pad => VERSIE ? pad + (pad.includes('?') ? '&' : '?') + 'v=' + VERSIE : pad;
 function meld(html) { const m = document.getElementById('melding'); m.innerHTML = html; m.hidden = false; }
 
 async function start() {
   let level;
-  try { level = await (await fetch(CFG.level, { cache: 'no-store' })).json(); }
+  try { level = await (await fetch(vers(CFG.level), { cache: 'no-store' })).json(); }
   catch (e) { meld('Het level <b>' + CFG.level + '</b> kon niet worden gelezen.'); return; }
 
   const geluidAanwezig = {};
@@ -62,10 +66,20 @@ async function start() {
   onGamepadButtonPress(() => zetAanraak(false));
   canvas.addEventListener('contextmenu', e => { if (aanraak) e.preventDefault(); });   // geen menu bij lang drukken
   maakAanraakKnoppen(canvas);
-  document.getElementById('draai').style.backgroundImage = 'url(assets/sprites/draai.png)';
+  document.getElementById('draai').style.backgroundImage = 'url(' + vers('assets/sprites/draai.png') + ')';
 
   laadAlles(level, geluidAanwezig);
-  onLoad(() => bouwSpel(level, geluidAanwezig));
+  onLoad(() => {
+    // vangnet: past een tegelblad niet bij het level (bijv. een oud plaatje uit de browser), dan een melding
+    // in plaats van verschoven tegels
+    for (const ts of level.tilesets) {
+      // KAPLAY zet alle plaatjes op één groot blad; daarom de hoogte van één uitgesneden tegel meten (moet tileheight zijn)
+      const d = getSprite('tegelset_' + ts.name)?.data, q = d && d.frames && d.frames[0];
+      const tegelHoog = q && d.tex ? Math.round(q.h * d.tex.height * 100) / 100 : ts.tileheight;
+      if (tegelHoog !== ts.tileheight) { meld('Het tegelblad hoort niet bij dit level (tegels ' + tegelHoog + ' in plaats van ' + ts.tileheight + ' pixels hoog).<br>Ververs de pagina met <b>Ctrl+F5</b>.'); return; }
+    }
+    bouwSpel(level, geluidAanwezig);
+  });
 }
 
 /* ---- aanraakmodus (telefoon, tablet) ----
@@ -88,7 +102,7 @@ let wachtGedrukt = {}, wachtTik = null;
 function aanraakBeeld() { AANRAAK.gedrukt = wachtGedrukt; wachtGedrukt = {}; AANRAAK.tik = wachtTik; wachtTik = null; }
 function maakAanraakKnoppen(canvas) {
   const laag = document.getElementById('knoppen'), vingers = new Map();   // pointerId -> knop onder die vinger
-  laag.querySelectorAll('[data-knop]').forEach(el => { el.style.backgroundImage = 'url(assets/sprites/knoppen.png)'; });
+  laag.querySelectorAll('[data-knop]').forEach(el => { el.style.backgroundImage = 'url(' + vers('assets/sprites/knoppen.png') + ')'; });
   const knopOnder = (x, y) => { const el = document.elementFromPoint(x, y), k = el && el.closest ? el.closest('[data-knop]') : null; return k ? k.dataset.knop : null; };
   const bijwerken = () => {
     const nu = new Set([...vingers.values()].filter(Boolean)), vast = {};
@@ -169,20 +183,20 @@ const AFBEELDING = {};   // voorwerp-id -> spritenaam van de grote afbeelding (a
 /* Elke tileset uit het Tiled-bestand wordt een sprite 'tegelset_<naam>' (vakjes = tegels). */
 function laadAlles(level, geluidAanwezig) {
   for (const ts of level.tilesets) {
-    loadSprite('tegelset_' + ts.name, CFG.tegelmap + ts.image, { sliceX: ts.columns, sliceY: Math.round(ts.tilecount / ts.columns) });
+    loadSprite('tegelset_' + ts.name, vers(CFG.tegelmap + ts.image), { sliceX: ts.columns, sliceY: Math.ceil(ts.tilecount / ts.columns) });
   }
-  for (const [id, naam] of Object.entries(AFBEELDING)) loadSprite(naam, CFG.voorwerpen[id].afbeelding);
+  for (const [id, naam] of Object.entries(AFBEELDING)) loadSprite(naam, vers(CFG.voorwerpen[id].afbeelding));
   // achtergronden: afbeeldingslagen uit het levelbestand (pad relatief aan het .tmj-bestand)
-  for (const l of level.layers) if (l.type === 'imagelayer' && l.image) loadSprite('beeld_' + l.id, CFG.tegelmap + l.image);
+  for (const l of level.layers) if (l.type === 'imagelayer' && l.image) loadSprite('beeld_' + l.id, vers(CFG.tegelmap + l.image));
   const anims = maakAnims();
   for (const [naam, p] of Object.entries(CFG.plaatjes)) {
     const opt = p.cellen ? { sliceX: p.cellen[0], sliceY: p.cellen[1] } : {};
     if (anims[naam]) opt.anims = anims[naam];
-    loadSprite(naam, p.pad, opt);
+    loadSprite(naam, vers(p.pad), opt);
   }
   const L = CFG.lettertype;
-  loadBitmapFont('letters', L.pad, L.cel[0], L.cel[1], { chars: L.tekens });
-  for (const [naam, pad] of Object.entries(CFG.geluid)) if (geluidAanwezig[naam]) loadSound(naam, pad);
+  loadBitmapFont('letters', vers(L.pad), L.cel[0], L.cel[1], { chars: L.tekens });
+  for (const [naam, pad] of Object.entries(CFG.geluid)) if (geluidAanwezig[naam]) loadSound(naam, vers(pad));
 }
 
 /* ============================ 3. TEKST ============================ */
