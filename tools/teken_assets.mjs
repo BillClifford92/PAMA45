@@ -16,7 +16,7 @@
    ===================================================================== */
 import { existsSync } from 'node:fs';
 import { nieuw, lees, schrijf, zet, haal, blok, plak, hex, vergroot } from './png.mjs';
-import { TEGELS, OBJECTEN, OBJ_CEL, OBJ_KOL } from './lijsten.mjs';
+import { TEGELS, OBJECTEN, OBJECT, OBJ_CEL, OBJ_KOL } from './lijsten.mjs';
 
 const UIT = 'tools/uitvoer/';
 const OUT = '#2b1e3c';
@@ -427,12 +427,25 @@ console.log(`tegels.png: ${overgenomen} tegels uit assets overgenomen, ${nieuwGe
 // objecten: bestaande vakjes uit assets overnemen, de rest is hierboven getekend.
 // OPNIEUW: vakjes die toch uit de tekening hierboven komen (eenmalig; na het overzetten naar assets weer leeg maken,
 // anders gaan handmatige aanpassingen in die vakjes verloren). 6 dec 2026: bankje (3) kleiner.
-const OPNIEUW = [3];
+const OPNIEUW = [];   // (14 dec 2026: bankje (3) overgezet naar assets, dus weer leeg)
 const OBJ_ASSET = 'public/assets/sprites/objecten.png';
 let bestaand = 0;
 if (existsSync(OBJ_ASSET)) {
   const oud = lees(OBJ_ASSET); bestaand = Math.min(OBJECTEN.length, (oud.w / CW) * (oud.h / CH));
   for (let n = 0; n < bestaand; n++) { if (OPNIEUW.includes(n)) continue; const v = vak(n); blok(decor, v.x, v.y, CW, CH, [0, 0, 0, 0]); for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) decor.d.set(haal(oud, v.x + i, v.y + j), ((v.y + j) * decor.w + v.x + i) * 4); }
+}
+/* Reparaties aan uitgeknipte huizen (14 dec 2026). Alleen lege pixels worden gevuld, dus opnieuw draaien kan geen kwaad.
+   - huis_rond (13): rechts miste een stuk dakrand en muur (in de oude kade-afbeelding stond daar iets overheen).
+     Het huis is symmetrisch rond x = 50: lege pixels rechts worden gevuld met het gespiegelde linkerdeel.
+   - huis_vlag (14): losse oranje pixeltjes in de bovenste rij van het vakje (rietpluimen van het vakje erboven) weg. */
+{
+  const c13 = vak(OBJECT.huis_rond);
+  for (const y of [58, 59, 60, 61, 62, 63, 64, 65, 66, 82]) for (let x = 85; x < CW; x++) {
+    const spiegel = haal(decor, c13.x + 100 - x, c13.y + y);
+    if (!haal(decor, c13.x + x, c13.y + y)[3] && spiegel[3]) decor.d.set(spiegel, ((c13.y + y) * decor.w + c13.x + x) * 4);
+  }
+  const c14 = vak(OBJECT.huis_vlag);
+  for (let x = 0; x < CW; x++) decor.d.set([0, 0, 0, 0], (c14.y * decor.w + c14.x + x) * 4);
 }
 schrijf(UIT + 'objecten.png', decor);
 console.log(`objecten.png: ${bestaand} bestaande objecten overgenomen, ${OBJECTEN.length - bestaand} nieuw (totaal ${OBJECTEN.length})`);
